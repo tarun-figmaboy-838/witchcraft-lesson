@@ -1,0 +1,1679 @@
+/*
+ * Willa's workshop lesson (src/scenes/LessonScene.tsx).
+ *
+ * The whole 16:9 world stays in view (letterboxed on the softly blurred café wall), so every
+ * control lives inside it and sizes with it: positions are % of the world, sizes cqh / cqw of the
+ * world (min 44 px for touch). Regions (world %):
+ *   HUD 2–9 · Willa's bubble ends at her hat (~17) · maths x 3–65, vessels stand on the counter
+ *   (bottom 25.5) · labels on the counter front 76–88 · controls 87–98 (keypad / Next bottom-right).
+ * Only transform and opacity animate. Painted kit only: glass, board, plaque, tag (scroll), card face.
+ */
+
+.lesson {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #120f24;
+}
+.lesson__stage {
+  position: absolute;
+  inset: 0;
+}
+.lesson .world {
+  width: min(100cqw, 177.78cqh);
+  top: 50%;
+  bottom: auto;
+  translate: -50% -50%;
+}
+.lesson-ui {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+.lesson-ui button,
+.lesson-ui [role='slider'] {
+  pointer-events: auto;
+}
+
+/* Willa steps out for the knowledge cards (she appears behind each card instead). */
+.willa.is-away {
+  opacity: 0;
+  transform: translateY(6cqh);
+  transition: opacity 450ms ease, transform 450ms ease;
+}
+.lesson .willa {
+  transition: opacity 450ms ease, transform 450ms ease, left 1400ms var(--ease-out);
+}
+/* Bolt and Tutu order in front of the door (left); the maths moves right of them. */
+.lesson.has-customer .customer {
+  left: 14%;
+}
+
+/* Background calmed for the knowledge cards. */
+.ldim {
+  position: absolute;
+  inset: 0;
+  background: rgba(14, 9, 28, 0.58);
+  opacity: 0;
+  transition: opacity 700ms ease;
+}
+.lesson.is-dim .ldim {
+  opacity: 1;
+}
+
+/* ---------------------------------------------------------------- HUD */
+.lhud {
+  position: absolute;
+  left: 1.4%;
+  right: 1.4%;
+  top: 2%;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1cqw;
+}
+.lhud__left {
+  display: flex;
+  align-items: center;
+  gap: max(6px, 1.1cqh);
+  min-width: 0;
+}
+.lhud__btn {
+  width: max(44px, 6.4cqh);
+  height: max(44px, 6.4cqh);
+}
+.lhud__btn:focus-visible,
+.lhud__skip:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.lhud__btn:disabled {
+  opacity: 0.45;
+  filter: grayscale(0.5);
+}
+.lhud__progress {
+  display: flex;
+  flex-direction: column;
+  gap: max(3px, 0.5cqh);
+  margin-left: max(4px, 0.6cqh);
+  padding: max(4px, 0.7cqh) max(10px, 1.6cqh);
+  background: rgba(23, 20, 42, 0.78);
+  border: 2px solid rgba(217, 182, 111, 0.6);
+  border-radius: 999px;
+  min-width: 0;
+}
+.lhud__pips {
+  display: flex;
+  gap: max(4px, 0.7cqh);
+}
+.lhud__pip {
+  width: max(8px, 1.5cqh);
+  height: max(8px, 1.5cqh);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1.5px solid rgba(240, 215, 156, 0.7);
+  transition: transform 300ms var(--ease-out);
+}
+.lhud__pip.is-done {
+  background: #d9b66f;
+}
+.lhud__pip.is-current {
+  background: #ffd66b;
+  transform: scale(1.3);
+}
+.lhud__chapter {
+  font: 800 max(11px, 1.8cqh) / 1.1 var(--font-ui);
+  color: #f6ebd8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lhud__skip {
+  height: max(44px, 5.8cqh);
+  font-size: max(13px, 1.9cqh);
+  flex: none;
+}
+
+/* ---------------------------------------------------------------- Willa's bubble */
+/* Above her hat, hanging toward the maths (her bubble never covers the vessels or the board). */
+.lesson .world .bubble.bubble--lesson {
+  top: auto;
+  bottom: 83%;
+  max-width: min(46cqw, 660px) !important;
+  font-size: clamp(14px, 2.75cqh, 27px);
+  line-height: 1.25;
+  z-index: 20;
+}
+.lesson .world .bubble.bubble--recall {
+  left: 60% !important;
+  top: 11%;
+  bottom: auto;
+  translate: 0 0 !important;
+  max-width: 36cqw !important;
+}
+.lesson .world .bubble.bubble--lesson-open {
+  z-index: 20;
+}
+
+/* ---------------------------------------------------------------- the maths area */
+.lmath {
+  position: absolute;
+  left: 3%;
+  width: 62%;
+  top: 10%;
+  bottom: 25.5%;
+  z-index: 8;
+}
+.lesson.has-customer .lmath {
+  left: 27%;
+  width: 40%;
+}
+.lesson.is-chapter .lmath,
+.lesson.is-chapter .ltitle-wrap,
+.lesson.is-chapter .lorder-wrap {
+  opacity: 0;
+}
+.lmath,
+.ltitle-wrap,
+.lorder-wrap {
+  transition: opacity 450ms ease;
+}
+.lrow {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: max(8px, 2.2cqh);
+}
+.lmath.has-side .lrow {
+  right: 46%;
+}
+.lmath__side {
+  position: absolute;
+  left: 52%;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+}
+.lmath.has-factors .lmath__side {
+  bottom: 4cqh;
+}
+.lrow.has-cards .lw[data-hidden] {
+  display: none;
+}
+.lmath__board {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(38cqh + 3cqh);
+  display: flex;
+  justify-content: center;
+  transition: opacity 450ms ease, transform 450ms ease;
+}
+.lesson.is-board-only .lmath__board {
+  bottom: auto;
+  top: 44%;
+  translate: 0 -50%;
+}
+.lmath__sort {
+  position: absolute;
+  inset: 8% 0 0;
+}
+
+/* Entering and leaving widgets (one state to the next). */
+.lw {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  animation: lw-in 600ms var(--ease-out) both;
+  transition: opacity 450ms ease, transform 450ms ease;
+}
+.lw--op {
+  align-self: center;
+}
+.lw.is-leaving,
+.is-leaving {
+  opacity: 0 !important;
+  transform: translateY(1.6cqh) scale(0.97);
+  pointer-events: none;
+}
+.lw.is-pouring {
+  transform: rotate(7deg);
+  transform-origin: 50% 100%;
+}
+.lw--bottle.is-pouring {
+  transform: translate(2cqh, -4cqh) rotate(32deg);
+}
+@keyframes lw-in {
+  from {
+    opacity: 0;
+    transform: translateY(2.4cqh) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------------------------------------------------------------- vessel */
+.lv {
+  --lv-h: 38cqh;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: opacity 500ms ease, transform 500ms var(--ease-out);
+}
+.lv--lg { --lv-h: 46cqh; }
+.lv--md { --lv-h: 38cqh; }
+.lv--sm { --lv-h: 30cqh; }
+.lv--xs { --lv-h: 18cqh; }
+.lv.is-hidden {
+  opacity: 0;
+  transform: translateY(2cqh) scale(0.94);
+  pointer-events: none;
+}
+.lv.is-ghost .lv__glass-box {
+  opacity: 0.42;
+}
+.lv__glass-box {
+  position: relative;
+  height: var(--lv-h);
+  aspect-ratio: 520 / 1167;
+  outline: none;
+  border-radius: 2cqh;
+}
+.lv__glass-box:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+.lv__glass {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+.lv__glass--missing {
+  border: 3px solid rgba(255, 255, 255, 0.6);
+  border-radius: 10% 10% 30% 30%;
+}
+/* The calibrated cup: the 1-whole line (13 %) down to the bowl's lip (93 %). */
+.lv__liquid-box {
+  position: absolute;
+  top: 13%;
+  bottom: 7%;
+  left: 8.5%;
+  right: 6.5%;
+  z-index: 1;
+}
+.lv__liquid {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 0 0 24% 24% / 0 0 7% 7%;
+}
+.lv__window {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  transform: translateY(calc((1 - var(--lv-level, 0)) * 100%));
+  transition: transform var(--lv-ms, 900ms) cubic-bezier(0.45, 0.05, 0.35, 1);
+}
+.lv__liquid-inner {
+  position: absolute;
+  inset: 0;
+  transform: translateY(calc((var(--lv-level, 0) - 1) * 100%));
+  transition: transform var(--lv-ms, 900ms) cubic-bezier(0.45, 0.05, 0.35, 1);
+}
+.lv__layer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--y0) * 100%);
+  height: calc((var(--y1) - var(--y0)) * 100% + 1px);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c) 70%, #2a1a4a) 0%, var(--c) 30%, color-mix(in srgb, var(--c) 78%, white) 62%, color-mix(in srgb, var(--c) 74%, #2a1a4a) 100%);
+}
+.lv__blend {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c, #f79a4b) 70%, #2a1a4a) 0%, var(--c, #f79a4b) 30%, color-mix(in srgb, var(--c, #f79a4b) 78%, white) 62%, color-mix(in srgb, var(--c, #f79a4b) 74%, #2a1a4a) 100%);
+  opacity: 0;
+  transition: opacity 1400ms ease;
+}
+.lv__blend.is-on {
+  opacity: 1;
+}
+.lv__shade {
+  position: absolute;
+  inset: 0;
+  background: var(--img-potion-texture) center / cover;
+  mix-blend-mode: soft-light;
+  opacity: 0.5;
+}
+.lv__surface {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: max(2px, 0.5cqh);
+  background: rgba(255, 255, 255, 0.7);
+}
+.lv[data-units='0'] .lv__surface {
+  opacity: 0;
+}
+
+/* Equal-part marks and the cues drawn on them. */
+.lv__marks,
+.lv__cells,
+.lv__counts {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+.lv__mark {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--y) * 100%);
+  height: 0;
+  border-top: max(1.5px, 0.3cqh) solid rgba(255, 250, 238, 0.92);
+  filter: drop-shadow(0 1px 0 rgba(40, 20, 60, 0.6));
+  transform-origin: 0 50%;
+}
+.lv--xs .lv__mark {
+  border-top-width: 1px;
+}
+.lv__mark--whole {
+  border-top-color: #ffe08a;
+  border-top-width: max(2px, 0.42cqh);
+}
+.lv__mark--enter {
+  animation: lmark-in 380ms var(--ease-out) both;
+}
+.lv__mark--leave {
+  animation: lmark-out 600ms ease both;
+}
+@keyframes lmark-in {
+  from {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes lmark-out {
+  to {
+    opacity: 0;
+  }
+}
+.lv__cell {
+  position: absolute;
+  left: 5%;
+  right: 5%;
+  bottom: calc(var(--y0) * 100% + 1px);
+  height: calc((var(--y1) - var(--y0)) * 100% - 2px);
+  border: max(1.5px, 0.32cqh) solid #ffd66b;
+  border-radius: 0.6cqh;
+  animation: lpop-in 300ms var(--ease-out) both;
+}
+.lv__outline {
+  position: absolute;
+  left: -4%;
+  right: -4%;
+  bottom: calc(var(--y0) * 100%);
+  height: calc((var(--y1) - var(--y0)) * 100%);
+  border: max(2.5px, 0.5cqh) solid #ffd66b;
+  border-radius: 1.2cqh;
+  filter: drop-shadow(0 0 0.8cqh rgba(255, 214, 107, 0.85));
+  z-index: 4;
+  animation: lpop-in 380ms var(--ease-spring) both;
+}
+.lv__outline--remove {
+  border-color: #ff9bb3;
+  border-style: dashed;
+  filter: drop-shadow(0 0 0.8cqh rgba(255, 120, 160, 0.85));
+}
+@keyframes lpop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.lv__count {
+  position: absolute;
+  left: 6%;
+  bottom: calc(var(--y) * 100%);
+  translate: 0 50%;
+  font: 400 max(10px, 1.9cqh) / 1 var(--font-game);
+  color: #fffdf7;
+  text-shadow: 0 0 3px #1d1531, 0 1px 0 #1d1531;
+  animation: lpop-in 300ms ease both;
+}
+.lv__count.is-filled {
+  color: #fff3c4;
+}
+.lv__target {
+  position: absolute;
+  left: -8%;
+  right: -8%;
+  bottom: calc(var(--y) * 100%);
+  border-top: max(2px, 0.45cqh) dashed #ffd66b;
+  filter: drop-shadow(0 0 4px rgba(255, 214, 107, 0.9));
+  z-index: 4;
+}
+.lv__target-tag {
+  position: absolute;
+  left: calc(100% + 1cqh);
+  bottom: calc(7% + var(--y) * 80%);
+  translate: 0 50%;
+  padding: 0.5cqh 1.1cqh;
+  border-radius: 1cqh;
+  background: #fff3c4;
+  border: 2px solid #8a6a2c;
+  color: var(--c-ink);
+  font: 800 max(12px, 1.9cqh) / 1.1 var(--font-ui);
+  white-space: nowrap;
+  z-index: 5;
+}
+.lv__start {
+  position: absolute;
+  left: -5%;
+  right: -5%;
+  bottom: calc(var(--y) * 100%);
+  border-top: 2px dashed rgba(255, 255, 255, 0.75);
+  z-index: 4;
+}
+.lv__preview {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--y1) * 100%);
+  background: rgba(255, 214, 107, 0.32);
+  border-top: max(2.5px, 0.5cqh) solid #ffd66b;
+  border-radius: 0 0 24% 24% / 0 0 7% 7%;
+  z-index: 2;
+}
+.lv__whole {
+  position: absolute;
+  left: 3%;
+  right: 1%;
+  top: 10%;
+  bottom: 4%;
+  border: max(2.5px, 0.5cqh) solid #ffd66b;
+  border-radius: 2cqh 2cqh 32% 32% / 2cqh 2cqh 9% 9%;
+  filter: drop-shadow(0 0 1cqh rgba(255, 214, 107, 0.9));
+  z-index: 4;
+  animation: lpop-in 450ms var(--ease-spring) both;
+}
+.lv__whole-tag {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  translate: -50% -0.6cqh;
+  padding: 0.3cqh 1cqh;
+  border-radius: 999px;
+  background: #ffd66b;
+  color: #3a1f03;
+  font: 800 max(11px, 1.8cqh) / 1.1 var(--font-ui);
+  white-space: nowrap;
+}
+.lv.is-glow .lv__liquid {
+  filter: drop-shadow(0 0 1.2cqh rgba(255, 230, 150, 0.95)) brightness(1.15);
+}
+.lv.is-glow .lv__glass-box::before {
+  content: '';
+  position: absolute;
+  inset: 8% -6% 0;
+  border: max(2px, 0.4cqh) solid rgba(255, 214, 107, 0.9);
+  border-radius: 2.4cqh;
+  animation: lglow 1.4s ease-in-out infinite;
+  z-index: 0;
+}
+@keyframes lglow {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* Choosing a level (S18, S30). */
+.lv__bands {
+  position: absolute;
+  top: 13%;
+  bottom: 7%;
+  left: 0;
+  right: 0;
+  z-index: 6;
+}
+.lv__band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--y0) * 100%);
+  height: calc((var(--y1) - var(--y0)) * 100%);
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.lv__band:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
+}
+.lv.is-picking .lv__glass-box {
+  cursor: pointer;
+}
+.lv__stepper {
+  position: absolute;
+  left: calc(100% + 1.2cqh);
+  top: 28%;
+  display: flex;
+  flex-direction: column;
+  gap: 1cqh;
+  z-index: 6;
+}
+.lv__step {
+  width: max(44px, 6.2cqh);
+  height: max(44px, 6.2cqh);
+  border-radius: 50%;
+  border: 3px solid var(--ink, #1d1531);
+  background: linear-gradient(180deg, var(--plum-top), var(--plum-bottom));
+  box-shadow: 0 4px 0 var(--plum-lip);
+  color: #fffaf0;
+  font: 900 max(16px, 2.4cqh) / 1 var(--font-ui);
+}
+.lv__step:disabled {
+  opacity: 0.45;
+}
+.lv__step:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* Label plate and word tag on the counter front. */
+.lv__foot {
+  position: absolute;
+  top: calc(100% + 1cqh);
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5cqh;
+  z-index: 7;
+}
+.lv__tag {
+  padding: 0.35cqh 1.1cqh;
+  border-radius: 999px;
+  background: rgba(23, 20, 42, 0.82);
+  color: #f6ebd8;
+  font: 800 max(11px, 1.75cqh) / 1.1 var(--font-ui);
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- fractions */
+.fp {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.5cqh 1.3cqh;
+  border-radius: 1.2cqh;
+  background: linear-gradient(180deg, #fff8e8, #eedcb7);
+  border: 2px solid #8a6a2c;
+  box-shadow: 0 0.4cqh 0 #8a6a2c, 0 0.8cqh 1.4cqh rgba(16, 10, 36, 0.45);
+  color: var(--c-ink);
+  font: 400 max(16px, 3.3cqh) / 1 var(--font-game);
+  transition: transform 300ms var(--ease-out);
+}
+.fp__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fp__bar {
+  align-self: stretch;
+  min-width: 2.6cqh;
+  height: max(2px, 0.36cqh);
+  margin: 0.35cqh 0;
+  border-radius: 1px;
+  background: currentColor;
+}
+.fp__num {
+  display: inline-block;
+  min-width: 1ch;
+  padding: 0.15cqh 0.5cqh;
+  border-radius: 0.8cqh;
+  text-align: center;
+  transition: transform 250ms var(--ease-out);
+}
+.fp__num.is-hl,
+.lboard .fp__num.is-hl {
+  background: #ffd66b;
+  color: #3b1f6e;
+  box-shadow: 0 0 0 2px #b8860b;
+  transform: scale(1.18);
+}
+.fp__num.is-blank {
+  min-width: 1.6ch;
+}
+.fp--good {
+  border-color: #23664a;
+  box-shadow: 0 0.4cqh 0 #23664a, 0 0 0 3px rgba(80, 200, 140, 0.55);
+}
+.fp--good::after {
+  content: '✓';
+  position: absolute;
+  right: -1.1em;
+  top: 50%;
+  translate: 0 -50%;
+  width: 1.5em;
+  height: 1.5em;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #23664a;
+  color: #fffdf7;
+  font: 900 max(11px, 1.8cqh) / 1 var(--font-ui);
+  border: 2px solid #fffdf7;
+}
+.fp.is-glow {
+  box-shadow: 0 0 0 3px #ffd66b, 0 0 2cqh rgba(255, 214, 107, 0.9);
+}
+.fp--big {
+  padding: 1.2cqh 2.6cqh;
+  font-size: max(30px, 7.5cqh);
+}
+.fp--big .fp__bar {
+  height: max(3px, 0.7cqh);
+  min-width: 6cqh;
+}
+.fp__note {
+  position: absolute;
+  left: calc(100% + 3.2cqh);
+  top: 50%;
+  translate: 0 -50%;
+  padding: 0.5cqh 1.2cqh;
+  border-radius: 999px;
+  background: #3b1f6e;
+  color: #fff3c4;
+  font: 800 max(13px, 2.4cqh) / 1 var(--font-ui);
+  white-space: nowrap;
+  animation: lpop-in 350ms var(--ease-out) both;
+}
+/* Answer boxes (keypad entry). */
+.fp__box {
+  display: inline-grid;
+  place-items: center;
+  min-width: max(44px, 5.4cqh);
+  height: max(40px, 5.4cqh);
+  padding: 0 0.6cqh;
+  border: 2px dashed #8a6a2c;
+  border-radius: 0.9cqh;
+  background: #fffdf7;
+  color: var(--c-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.fp__box--idle {
+  cursor: default;
+}
+.fp__box.is-active {
+  border: 3px solid #6a2fc0;
+  box-shadow: 0 0 0 3px #ffd66b;
+}
+.fp__box:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.fp__box:disabled {
+  cursor: default;
+}
+.fp__box-digits.is-wrong {
+  display: inline-block;
+  animation: lshake 420ms ease both;
+  color: #9a3a52;
+}
+@keyframes lshake {
+  20% { transform: translateX(-5px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(3px); }
+}
+
+/* ---------------------------------------------------------------- equation board */
+.lboard {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: max(6px, 1.3cqh);
+  padding: 0.6cqh 2.4cqh;
+  border: 2.6cqh solid transparent;
+  border-image: var(--img-board) 62 fill / 2.6cqh stretch;
+  color: var(--c-ink);
+  font: 400 max(18px, 4.2cqh) / 1 var(--font-game);
+}
+.lesson.is-board-only .lboard {
+  font-size: max(24px, 6.4cqh);
+  gap: max(8px, 2cqh);
+}
+.lboard__term,
+.lboard__op {
+  opacity: 0;
+  transform: translateY(1cqh) scale(0.9);
+  transition: opacity 400ms ease, transform 400ms var(--ease-spring);
+}
+.lboard__term.is-shown,
+.lboard__op.is-shown {
+  opacity: 1;
+  transform: none;
+}
+.lboard__term {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.3cqh 0.6cqh;
+  border-radius: 1cqh;
+}
+.lboard__term.is-hl {
+  box-shadow: 0 0 0 3px #ffd66b, 0 0 1.6cqh rgba(255, 214, 107, 0.9);
+  background: rgba(255, 243, 196, 0.75);
+}
+.lboard__term.is-result {
+  color: #4b2a8a;
+}
+.lboard__bar {
+  align-self: stretch;
+  min-width: 1.4em;
+  height: max(2px, 0.4cqh);
+  margin: 0.4cqh 0;
+  background: currentColor;
+  border-radius: 1px;
+}
+.lboard__op {
+  padding: 0 0.2em;
+}
+.lboard__badge {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  translate: -50% -0.6cqh;
+  padding: 0.3cqh 0.9cqh;
+  border-radius: 999px;
+  background: #6a2fc0;
+  color: #fff3c4;
+  font: 800 max(12px, 2cqh) / 1 var(--font-ui);
+  animation: lpop-in 350ms var(--ease-spring) both;
+}
+.lboard .fp__box {
+  min-width: max(44px, 0.95em);
+  height: max(40px, 1.05em);
+}
+
+/* ---------------------------------------------------------------- other counter pieces */
+.lop {
+  display: block;
+  font: 400 max(26px, 7cqh) / 1 var(--font-game);
+  color: #fff3c4;
+  text-shadow: 0 0.3cqh 0 #3b1f6e, 0 0 1.4cqh rgba(255, 214, 107, 0.6);
+  transition: opacity 400ms ease, transform 400ms var(--ease-spring);
+}
+.lop--arrow {
+  color: #f6ebd8;
+}
+.lop.is-hidden {
+  opacity: 0;
+  transform: scale(0.6);
+}
+.lbottle {
+  height: 24cqh;
+  display: flex;
+  align-items: flex-end;
+  transition: transform 500ms var(--ease-out);
+}
+.lbottle__art.pbottle {
+  height: 100%;
+}
+.lbig {
+  margin-left: 2cqh;
+  margin-right: 18cqh;
+  align-self: center;
+}
+.lscoop {
+  position: relative;
+  height: 34cqh;
+  aspect-ratio: 1;
+  transition: opacity 650ms ease, transform 650ms var(--ease-out);
+}
+.lscoop__art,
+.lscoop__puff {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.lscoop__puff {
+  opacity: 0.8;
+  transform: translateY(-14%) scale(1.15);
+  animation: lpuff 1.6s ease-out both;
+}
+@keyframes lpuff {
+  from {
+    opacity: 0;
+    transform: translateY(0) scale(0.6);
+  }
+  30% {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0.35;
+    transform: translateY(-16%) scale(1.2);
+  }
+}
+.lscoop.is-aside {
+  opacity: 0;
+  transform: translate(-16cqh, 4cqh) scale(0.55) rotate(-14deg);
+}
+
+/* Concept plaque (painted wood + gold frame). */
+.ltitle-wrap {
+  position: absolute;
+  left: 3%;
+  width: 62%;
+  top: 10.5%;
+  display: flex;
+  justify-content: center;
+  z-index: 9;
+}
+.lesson.has-board .ltitle-wrap {
+  left: 1.5%;
+  width: auto;
+}
+.lplaque {
+  padding: 1.5cqh 4.4cqh 1.7cqh;
+  background: var(--img-plaque) center / 100% 100% no-repeat;
+  color: #fffdf7;
+  font: 700 max(15px, 3cqh) / 1.1 var(--font-display);
+  text-shadow: 0 2px 0 #3a1f03;
+  white-space: nowrap;
+  animation: lpop-in 500ms var(--ease-spring) both;
+}
+
+/* Customer's order (painted scroll). */
+.lorder-wrap {
+  position: absolute;
+  left: 2.5%;
+  top: 11%;
+  z-index: 9;
+}
+.lorder {
+  display: flex;
+  align-items: center;
+  gap: 1.4cqh;
+  padding: 1.6cqh 4cqh 1.8cqh;
+  background: var(--img-tag) center / 100% 100% no-repeat;
+  color: var(--c-ink);
+  animation: lpop-in 500ms var(--ease-spring) both;
+}
+.lorder__who {
+  font: 800 max(12px, 2.1cqh) / 1.1 var(--font-ui);
+  white-space: nowrap;
+}
+.lorder .fp {
+  font-size: max(15px, 2.8cqh);
+}
+
+/* Gold link across levels / under denominators. */
+.llink {
+  position: absolute;
+  height: 0;
+  border-top: max(2px, 0.45cqh) dashed #ffd66b;
+  filter: drop-shadow(0 0 0.6cqh rgba(255, 214, 107, 0.9));
+  z-index: 9;
+  animation: lmark-in 600ms var(--ease-out) both;
+  transform-origin: 0 50%;
+}
+
+/* The pour stream. */
+.lstream {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none;
+  animation: lstream var(--stream-ms, 1200ms) ease both;
+}
+@keyframes lstream {
+  0% { opacity: 0; }
+  15% { opacity: 1; }
+  82% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.lstream__svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+}
+.lstream__glow {
+  fill: none;
+  stroke: var(--stream);
+  stroke-width: 2cqh;
+  stroke-linecap: round;
+  opacity: 0.3;
+}
+.lstream__core {
+  fill: none;
+  stroke: var(--stream);
+  stroke-width: 0.8cqh;
+  stroke-linecap: round;
+}
+.lstream__drop {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1.3cqh;
+  height: 1.3cqh;
+  margin: -0.65cqh 0 0 -0.65cqh;
+  border-radius: 50%;
+  background: #fffdf7;
+  box-shadow: 0 0 1cqh var(--stream);
+  offset-rotate: 0deg;
+  animation: ldrop 760ms linear infinite both;
+}
+.lstream__drop.is-small {
+  width: 0.8cqh;
+  height: 0.8cqh;
+}
+@keyframes ldrop {
+  from { offset-distance: 0%; }
+  to { offset-distance: 100%; }
+}
+
+/* ---------------------------------------------------------------- controls */
+.lcontrols {
+  position: absolute;
+  left: 3%;
+  width: 62%;
+  bottom: 2.6%;
+  min-height: max(48px, 8cqh);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: max(10px, 2cqh);
+  z-index: 25;
+}
+.lesson.has-customer .lcontrols {
+  left: 27%;
+  width: 40%;
+}
+.lcontrols.is-open {
+  left: 0;
+  width: 100%;
+  bottom: 4%;
+}
+.lcontrols .btn {
+  min-height: max(48px, 7cqh);
+  font-size: max(16px, 2.6cqh);
+  padding: 0 max(18px, 3.2cqh);
+}
+.lcontrols .btn--large {
+  min-height: max(52px, 8cqh);
+  font-size: max(18px, 3cqh);
+}
+.lcontrols__action {
+  animation: lpop-in 400ms var(--ease-spring) both;
+}
+.lcontrols__action.is-open {
+  min-height: max(56px, 9cqh);
+  font-size: max(19px, 3.3cqh);
+  padding: 0 max(24px, 4.4cqh);
+}
+.lcorner {
+  position: absolute;
+  right: 1.6%;
+  bottom: 2.4%;
+  display: flex;
+  align-items: flex-end;
+  gap: 1.4cqh;
+  z-index: 25;
+}
+.lcorner__next {
+  min-height: max(48px, 7cqh);
+  font-size: max(16px, 2.6cqh);
+  padding: 0 max(18px, 3.4cqh);
+  animation: lpop-in 400ms var(--ease-spring) both;
+}
+.lfeedback {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.7cqh 1.6cqh;
+  border-radius: 999px;
+  font: 800 max(14px, 2.2cqh) / 1 var(--font-ui);
+  border: 2px solid currentColor;
+  animation: lpop-in 300ms var(--ease-spring) both;
+}
+.lfeedback--ok,
+.lfeedback--partial {
+  color: var(--c-success);
+  background: var(--c-success-bg);
+}
+.lfeedback--retry {
+  color: var(--c-hint);
+  background: var(--c-hint-bg);
+}
+
+/* Keypad: two rows on the counter front. */
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(5, max(44px, 6.4cqh)) max(44px, 6.4cqh) max(64px, 11cqh);
+  grid-template-rows: repeat(2, max(44px, 6.4cqh));
+  grid-auto-flow: row;
+  gap: max(5px, 0.9cqh);
+  padding: max(6px, 1cqh);
+  border-radius: 1.8cqh;
+  background: rgba(30, 22, 52, 0.86);
+  border: 2px solid rgba(217, 182, 111, 0.75);
+  animation: lpop-in 400ms var(--ease-out) both;
+}
+.keypad__key {
+  height: 100%;
+  border: 3px solid #1d1531;
+  border-radius: 1.1cqh;
+  background: linear-gradient(180deg, #fff8e8, #eedcb7);
+  box-shadow: 0 3px 0 #b08a57;
+  color: var(--c-ink);
+  font: 400 max(20px, 3.4cqh) / 1 var(--font-game);
+  transition: transform 100ms ease;
+}
+.keypad__key:active:not(:disabled) {
+  transform: translateY(2px);
+}
+.keypad__key:disabled {
+  opacity: 0.5;
+}
+.keypad__key:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.keypad__key--del {
+  grid-column: 6;
+  grid-row: 1 / span 2;
+  font-family: var(--font-ui);
+  font-weight: 900;
+}
+.keypad__key--check {
+  grid-column: 7;
+  grid-row: 1 / span 2;
+  flex-direction: column;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  background: linear-gradient(180deg, var(--gold-top), var(--gold-bottom));
+  box-shadow: 0 3px 0 var(--gold-lip);
+  color: #3a1f03;
+  font: 900 max(15px, 2.4cqh) / 1 var(--font-ui);
+}
+
+/* Choice buttons and number runes. */
+.lchoices {
+  display: flex;
+  gap: max(12px, 2.4cqh);
+}
+.lchoice {
+  min-width: max(120px, 18cqh);
+}
+.lrune {
+  width: max(56px, 10cqh);
+  height: max(56px, 10cqh);
+  border-radius: 50%;
+  border: 3px solid #1d1531;
+  background: radial-gradient(circle at 35% 30%, #4a9d95, #275c59 70%);
+  box-shadow: 0 0.6cqh 0 #1a403e, 0 0 0 3px rgba(240, 215, 156, 0.8);
+  color: #fffdf7;
+  font: 400 max(26px, 5.2cqh) / 1 var(--font-game);
+  text-shadow: 0 2px 0 #1f4f4c;
+}
+.lrune:disabled {
+  opacity: 0.55;
+}
+.lrune:focus-visible,
+.lchoice:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* Answer cards (tap; then a small vessel shows the card's value). */
+.lcards {
+  display: flex;
+  gap: max(8px, 1.6cqh);
+  align-items: flex-end;
+}
+.lcard {
+  position: relative;
+  width: max(64px, 13.5cqh);
+  min-height: max(64px, 11cqh);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 1.2cqh;
+  padding: 1.6cqh 0.8cqh;
+  border: 3px solid #d9a441;
+  border-radius: 1.6cqh;
+  background: linear-gradient(180deg, #fff8e8, #f1dfb9);
+  box-shadow: 0 0.6cqh 0 #8a6a2c, 0 1cqh 2cqh rgba(16, 10, 36, 0.45);
+  color: var(--c-ink);
+  transition: transform 150ms var(--ease-out);
+}
+.lcard:hover:not(:disabled) {
+  transform: translateY(-0.6cqh);
+}
+.lcard:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.lcard .fp {
+  box-shadow: none;
+}
+.lcard--right {
+  border-color: #23664a;
+}
+.lcard--wrong {
+  border-color: #9a3a52;
+  animation: lshake 420ms ease both;
+}
+.lcard--right::after,
+.lcard--wrong::after {
+  position: absolute;
+  top: -1.4cqh;
+  right: -1.4cqh;
+  width: max(22px, 3.6cqh);
+  height: max(22px, 3.6cqh);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid #fffdf7;
+  color: #fffdf7;
+  font: 900 max(12px, 2cqh) / 1 var(--font-ui);
+}
+.lcard--right::after {
+  content: '✓';
+  background: #23664a;
+}
+.lcard--wrong::after {
+  content: '✗';
+  background: #9a3a52;
+}
+.lcard__minis {
+  display: flex;
+  gap: 0.6cqh;
+}
+.lcard__mini {
+  position: relative;
+  animation: lpop-in 400ms var(--ease-out) both;
+}
+.lcard__ref {
+  position: absolute;
+  left: -14%;
+  right: -14%;
+  bottom: calc(7% + var(--ref) * 80%);
+  border-top: 2px dashed #6a2fc0;
+  z-index: 5;
+}
+
+/* Like / Unlike sort (S12). */
+.lsort {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3cqh;
+}
+.lsort__pile {
+  display: flex;
+  justify-content: center;
+  gap: max(8px, 1.8cqh);
+  min-height: max(64px, 11cqh);
+}
+.lsort__card {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.8cqh;
+  padding: 0.8cqh 1.4cqh;
+  border: 3px solid #d9a441;
+  border-radius: 1.6cqh;
+  background: linear-gradient(180deg, #fff8e8, #f1dfb9);
+  box-shadow: 0 0.5cqh 0 #8a6a2c, 0 1cqh 2cqh rgba(16, 10, 36, 0.4);
+  color: var(--c-ink);
+  touch-action: none;
+  cursor: grab;
+}
+.lsort__card .fp {
+  box-shadow: none;
+  font-size: max(14px, 2.6cqh);
+  padding: 0.3cqh 0.8cqh;
+}
+.lsort__card.is-held {
+  transform: translateY(-1cqh);
+  box-shadow: 0 0 0 3px #ffd66b, 0 1.4cqh 2cqh rgba(16, 10, 36, 0.5);
+}
+.lsort__card.is-dragging {
+  cursor: grabbing;
+  z-index: 10;
+  position: relative;
+}
+.lsort__card:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.lsort__and {
+  font: 800 max(13px, 2.2cqh) / 1 var(--font-ui);
+}
+.lsort__trays {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3cqh;
+  padding: 0 4cqh 1cqh;
+}
+.lsort__tray {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.2cqh;
+  padding: 1.2cqh;
+  border-radius: 2cqh;
+  border: 3px dashed rgba(240, 215, 156, 0.8);
+  background: rgba(23, 20, 42, 0.72);
+}
+.lsort__tray.is-ready {
+  border-style: solid;
+  border-color: #ffd66b;
+}
+.lsort__tray-btn.btn {
+  min-height: max(44px, 6.4cqh);
+  min-width: max(120px, 18cqh);
+  font-size: max(16px, 2.6cqh);
+}
+.lsort__placed {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1cqh;
+}
+.lsort__card--placed {
+  cursor: default;
+  scale: 0.85;
+  animation: lpop-in 350ms var(--ease-spring) both;
+}
+
+/* Factor runes (S44–S48). */
+.lfactors {
+  display: flex;
+  flex-direction: column;
+  gap: 2cqh;
+  padding: 2cqh 2.6cqh;
+  border-radius: 2cqh;
+  background: rgba(23, 20, 42, 0.8);
+  border: 2px solid rgba(217, 182, 111, 0.7);
+}
+.lfactors__group {
+  display: flex;
+  flex-direction: column;
+  gap: 1cqh;
+}
+.lfactors__label {
+  font: 800 max(13px, 2.2cqh) / 1 var(--font-ui);
+  color: #f0d79c;
+}
+.lfactors__row {
+  display: flex;
+  gap: 1.2cqh;
+}
+.lfactors__rune {
+  width: max(30px, 6cqh);
+  height: max(30px, 6cqh);
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid #d9b66f;
+  background: radial-gradient(circle at 35% 30%, #8a6cc7, #4b3470 75%);
+  color: #fffdf7;
+  font: 400 max(15px, 3cqh) / 1 var(--font-game);
+  opacity: 0;
+  transform: scale(0.4);
+}
+.lfactors__rune.is-shown {
+  animation: lrune-in 420ms var(--ease-spring) both;
+}
+@keyframes lrune-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.lfactors__rune.is-hl {
+  background: radial-gradient(circle at 35% 30%, #fff3c4, #d9a441 75%);
+  color: #3a1f03;
+}
+.lfactors__rune.is-gold {
+  scale: 1.18;
+  box-shadow: 0 0 0 3px #fff3c4, 0 0 2cqh #ffd66b;
+}
+.lfactors__note {
+  margin: 0;
+  max-width: 30cqw;
+  font: 800 max(13px, 2.2cqh) / 1.25 var(--font-ui);
+  color: #fff3c4;
+}
+
+/* ---------------------------------------------------------------- chapter banner (painted scroll) */
+.lchapter {
+  position: absolute;
+  left: 34%;
+  top: 42%;
+  translate: -50% -50%;
+  z-index: 26;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8cqh;
+  padding: 3.2cqh 9cqh 3.6cqh;
+  background: var(--img-tag) center / 100% 100% no-repeat;
+  color: var(--c-ink);
+  text-align: center;
+  animation: lchapter 1500ms ease both;
+}
+.lchapter__num {
+  font: 800 max(12px, 2cqh) / 1 var(--font-ui);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #6b4d12;
+}
+.lchapter__name {
+  font: 700 max(18px, 4cqh) / 1.1 var(--font-display);
+  color: #3a2760;
+  white-space: nowrap;
+}
+@keyframes lchapter {
+  0% { opacity: 0; transform: scale(0.85); }
+  18% { opacity: 1; transform: none; }
+  80% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-2cqh); }
+}
+
+/* ---------------------------------------------------------------- S52 knowledge cards */
+.lrecall {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+}
+.lrecall__stage {
+  position: absolute;
+  inset: 0;
+}
+/* Willa's own sprite behind the card, clipped above the card's middle: head and hat only. */
+.lrecall__peek {
+  position: absolute;
+  left: 40%;
+  top: 0;
+  width: 34cqw;
+  height: 46%;
+  translate: -50% 0;
+  overflow: hidden;
+  z-index: 1;
+}
+.lrecall__rise {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 0;
+  height: 100%;
+  transform: translateY(100%);
+  transition: transform 500ms var(--ease-out);
+}
+.lrecall__rise.is-up {
+  transform: none;
+}
+.lrecall__willa {
+  left: 0;
+  bottom: -8cqh;
+}
+.lrecall__card {
+  position: absolute;
+  left: 40%;
+  top: 31%;
+  width: 44cqw;
+  aspect-ratio: 560 / 364;
+  translate: -50% 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.2cqh;
+  padding: 5.4cqh 3.4cqw 3.6cqh;
+  background: var(--img-card-front) center / 100% 100% no-repeat;
+  color: var(--c-ink);
+}
+.lrecall__card.is-materialise {
+  animation: lcard-in 600ms var(--ease-spring) both;
+}
+.lrecall__card.is-collect {
+  animation: lcard-fly 850ms cubic-bezier(0.5, 0, 0.3, 1) both;
+}
+@keyframes lcard-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6) rotate(-4deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes lcard-fly {
+  to {
+    opacity: 0.2;
+    transform: translate(-31cqw, 36cqh) scale(0.12) rotate(-10deg);
+  }
+}
+.lrecall__title {
+  margin: 0;
+  font: 700 max(16px, 3.6cqh) / 1.1 var(--font-display);
+  color: #3a2760;
+  opacity: 0;
+  transform: translateY(1cqh);
+  transition: opacity 450ms ease, transform 450ms var(--ease-out);
+}
+.lrecall__visual {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2cqh 2.6cqh;
+  opacity: 0;
+  transform: translateY(1cqh);
+  transition: opacity 500ms ease, transform 500ms var(--ease-out);
+}
+.lrecall__vessels {
+  display: flex;
+  align-items: flex-end;
+  gap: 1.2cqh;
+}
+.lrecall__eq .lboard {
+  border: 0;
+  border-image: none;
+  padding: 0;
+  font-size: max(14px, 3.3cqh);
+  gap: 0.9cqh;
+}
+.lrecall__rule {
+  margin: 0;
+  font: 800 max(13px, 2.4cqh) / 1.25 var(--font-ui);
+  text-align: center;
+  opacity: 0;
+  transition: opacity 500ms ease 200ms;
+}
+.lrecall__title.is-shown,
+.lrecall__visual.is-shown,
+.lrecall__rule.is-shown {
+  opacity: 1;
+  transform: none;
+}
+.lrecall__collect {
+  position: absolute;
+  left: 40%;
+  bottom: 3.6%;
+  translate: -50% 0;
+  min-height: max(48px, 7.4cqh);
+  font-size: max(16px, 2.8cqh);
+  padding: 0 max(22px, 4cqh);
+  z-index: 3;
+}
+.lrecall__card.is-collect ~ .lrecall__collect,
+.lrecall__card.is-lower ~ .lrecall__collect {
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+
+/* The collection tray: painted plaque + a painted card face per slot. */
+.lbook {
+  position: absolute;
+  left: 2.4%;
+  bottom: 3%;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6cqh;
+}
+.lbook__slots {
+  display: flex;
+  gap: 0.5cqh;
+}
+.lbook__slot {
+  width: 3.4cqh;
+  aspect-ratio: 560 / 364;
+  background: var(--img-card-front) center / 100% 100% no-repeat;
+  opacity: 0.28;
+  filter: grayscale(1);
+  transition: opacity 400ms ease;
+}
+.lbook__slot.is-in {
+  opacity: 1;
+  filter: none;
+  animation: lpop-in 400ms var(--ease-spring) both;
+}
+.lbook__plate {
+  display: flex;
+  align-items: baseline;
+  gap: 1cqh;
+  padding: 1.1cqh 2.8cqh 1.3cqh;
+  background: var(--img-plaque) center / 100% 100% no-repeat;
+  color: #fffdf7;
+  text-shadow: 0 2px 0 #3a1f03;
+}
+.lbook__label {
+  font: 700 max(12px, 2cqh) / 1 var(--font-display);
+}
+.lbook__count {
+  font: 400 max(14px, 2.6cqh) / 1 var(--font-game);
+  animation: lpop-in 400ms var(--ease-spring) both;
+}
+.lbook.is-catching .lbook__plate {
+  animation: lbook-catch 850ms ease both;
+}
+@keyframes lbook-catch {
+  70% { transform: none; }
+  85% { transform: scale(1.08); }
+  100% { transform: none; }
+}
+.lbook.is-closed .lbook__plate {
+  box-shadow: 0 0 0 3px rgba(255, 214, 107, 0.85), 0 0 2cqh rgba(255, 214, 107, 0.7);
+  border-radius: 1.4cqh;
+}
+
+/* ---------------------------------------------------------------- S53: open the café */
+.ldoor-glow {
+  position: absolute;
+  left: 10%;
+  top: 22%;
+  width: 14%;
+  height: 52%;
+  border-radius: 40% 40% 4% 4%;
+  box-shadow: 0 0 0 3px rgba(255, 214, 107, 0.9), 0 0 4cqh rgba(255, 214, 107, 0.6);
+  animation: lglow 1.2s ease-in-out infinite;
+  z-index: 1;
+}
+.lesson-jug {
+  animation: lw-in 700ms var(--ease-out) both;
+}
+
+/* ---------------------------------------------------------------- phones held upright */
+.lrotate {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  padding: 24px;
+  background: rgba(14, 9, 28, 0.94);
+  color: #f6ebd8;
+  font: 800 1.2rem / 1.35 var(--font-ui);
+  text-align: center;
+}
+.lrotate__icon {
+  font-size: 3rem;
+  color: #ffd66b;
+}
+
+/* ---------------------------------------------------------------- reduced motion */
+:root.reduced-motion .lesson *,
+:root.reduced-motion .lesson *::before,
+:root.reduced-motion .lesson *::after {
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+}
+:root.reduced-motion .lstream__drop {
+  display: none;
+}
+:root.reduced-motion .lesson .lv__window,
+:root.reduced-motion .lesson .lv__liquid-inner {
+  transition-duration: var(--lv-ms, 300ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lstream__drop {
+    display: none;
+  }
+}
+/* Paused: CSS motion holds still with the clock. */
+:root.game-paused .lesson * {
+  animation-play-state: paused !important;
+}

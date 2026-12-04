@@ -1,0 +1,3026 @@
+diff --git a/docs/IMPLEMENTATION_HANDOFF.md b/docs/IMPLEMENTATION_HANDOFF.md
+index 193b1ad..0e9c8ea 100644
+--- a/docs/IMPLEMENTATION_HANDOFF.md
++++ b/docs/IMPLEMENTATION_HANDOFF.md
+@@ -16,9 +16,15 @@ and invariants: [CLAUDE.md](../CLAUDE.md). Rules: [GAME_RULES.md](GAME_RULES.md)
+    timeline in `content/intro.ts`): 3D painted forest, all eight monsters walk to the café, the
+    door opens, a half-cylinder first-person house tour, then Willa's glitter entrance and the
+    broken-scoop gag.
+-3. **Tutorial** (`TutorialScene.tsx`, script in `content/tutorial.ts`): runs by itself; each line
++3. **Workshop lesson** (S3–S53 with S24A and S51A; `LessonScene.tsx`, content in
++   `content/lessonSteps.ts` and `content/lesson.ts`; details in [LESSON.md](LESSON.md)): Willa
++   teaches fractions in the café with calibrated equal-part tubes — like/unlike, adding, more than
++   one whole, subtracting, missing amounts, equivalent fractions, lowest terms — then seven
++   knowledge cards fly into her spellbook and "Open Potion Café" hands off to the tutorial.
++   Voiced, captioned, pausable, skippable; never touches coins or orders.
++4. **Tutorial** (`TutorialScene.tsx`, script in `content/tutorial.ts`): runs by itself; each line
+    pops in word by word with Willa's voice clip; practice makes 1/4 cup with Add, Remove and Undo.
+-4. **Café** (`CafeScene.tsx`, `world/CafeWorld.tsx`): eight orders. Customers walk in through the
++5. **Café** (`CafeScene.tsx`, `world/CafeWorld.tsx`): eight orders. Customers walk in through the
+    door (bubble and voice wait until they are drawn and at the counter) and leave showing their
+    back-view walk. Instead of the jug, the order's portion bottles stand on the counter like a café
+    display (`PortionLineup.tsx`, no labels — each has its card's colour): when a customer has come
+@@ -29,7 +35,7 @@ and invariants: [CLAUDE.md](../CLAUDE.md). Rules: [GAME_RULES.md](GAME_RULES.md)
+    sloshing, draining), a glittering gravity-arc stream that lands on the jug's live surface; a pour
+    past one cup fills the first jug, then the second (`pourPlan`). Undo changes the level at once.
+    Correct serve: the layers swirl into one potion, the monster drinks, a magic aura and sparkles.
+-5. **Ending** after 8/8 orders (~47 s, skippable; `EndingScene.tsx`, `ending/EndingWorld.tsx`,
++6. **Ending** after 8/8 orders (~47 s, skippable; `EndingScene.tsx`, `ending/EndingWorld.tsx`,
+    timeline and words in `content/ending.ts`, acting in `ending/acting.ts`): outside the café at
+    night (the intro's 3D world). Front view: the door opens, full-body Willa steps onto the
+    doorstep and thanks the player, then the customers (the camera pulls back on the cheer). Back
+@@ -68,6 +74,7 @@ and invariants: [CLAUDE.md](../CLAUDE.md). Rules: [GAME_RULES.md](GAME_RULES.md)
+ | Orders, card colours, customers | `src/content/orders.ts`, `src/content/characters.ts` |
+ | Words (requests, hints, narration) | `src/content/dialogue.ts`, `intro.ts`, `tutorial.ts` |
+ | Voice-over lines → clips | `src/content/voice.ts`, then `npm run assets:voice` |
++| Workshop lesson (states, words, hints, recall cards) | `src/content/lessonSteps.ts`, `src/content/lesson.ts` — see [LESSON.md](LESSON.md) |
+ | Phase timings | `src/content/timings.ts` (pour 3.6 s, order 2.6 s, serve 2.2 s, success 2.8 s) |
+ | Ending (lines, shots, beats, crowd spots, tag words) | `src/content/ending.ts` (voice slots follow the clip lengths) |
+ | Screen jump for testing (`?dev=1`) | `src/app/DevJump.tsx` → the `DEV_JUMP` action in `src/game/reducer.ts` |
+@@ -290,6 +297,12 @@ redeploy never shows stale art; versioned files are cached for a year (`vercel.j
+ 
+ ## Known limits
+ 
++- **Workshop lesson:** its voice clips (Kokoro) were checked for words and lengths, not listened
++  to in a browser. A phone held upright gets a rotate notice instead of a portrait layout. The
++  level picker's bands are thinner than 44 px on small screens; the ± steppers (≥ 48 px) and arrow
++  keys are the alternative. The spellbook is assembled from the painted plaque and card faces (no
++  painted book yet). With captions off the bubble still shows while the voice is muted or off.
++
+ - **Ending:** the eight customers and Willa are canvas-rigged billboards whose textures refresh
+   every frame (the crowd at 30 fps, 12 fps on Quality: low): smooth on a desktop GPU, but check a
+   real phone. Kokoro reads "Bzzt", "Awooo" and "achoo" in a synthetic way; replace those clips with
+diff --git a/public/assets/audio/vo/manifest.json b/public/assets/audio/vo/manifest.json
+index e67f006..b175d34 100644
+--- a/public/assets/audio/vo/manifest.json
++++ b/public/assets/audio/vo/manifest.json
+@@ -3569,5 +3569,2520 @@
+         1.85
+       ]
+     ]
++  },
++  "ls-inc": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.73,
++    "text": "Type a number in each box, then check.",
++    "spoken": "Type a number in each box, then check.",
++    "speech": [
++      [
++        0.31,
++        2.25
++      ]
++    ]
++  },
++  "ls-zero": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 4.15,
++    "text": "The bottom number can’t be zero. It counts the equal parts.",
++    "spoken": "The bottom number can’t be zero. It counts the equal parts.",
++    "speech": [
++      [
++        0.32,
++        2.03
++      ],
++      [
++        2.43,
++        3.73
++      ]
++    ]
++  },
++  "ls-eqv": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.73,
++    "text": "That’s the same amount, but use the equal parts shown here.",
++    "spoken": "That’s the same amount, but use the equal parts shown here.",
++    "speech": [
++      [
++        0.33,
++        1.35
++      ],
++      [
++        1.63,
++        3.25
++      ]
++    ]
++  },
++  "ls-pickfirst": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.58,
++    "text": "Tap the tube to choose a level first.",
++    "spoken": "Tap the tube to choose a level first.",
++    "speech": [
++      [
++        0.31,
++        2.13
++      ]
++    ]
++  },
++  "ls-countboth": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.18,
++    "text": "Count the filled parts and all the equal parts.",
++    "spoken": "Count the filled parts and all the equal parts.",
++    "speech": [
++      [
++        0.3,
++        1.38
++      ],
++      [
++        1.56,
++        2.74
++      ]
++    ]
++  },
++  "ls-s3": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 5.9,
++    "text": "My magic isn’t getting the potion amounts quite right! Can you help me measure them using fractions?",
++    "spoken": "My magic isn’t getting the potion amounts quite right! Can you help me measure them using fractions?",
++    "speech": [
++      [
++        0.32,
++        3.06
++      ],
++      [
++        3.51,
++        5.43
++      ]
++    ]
++  },
++  "ls-s4a": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.98,
++    "text": "Fractions help us measure parts of a whole.",
++    "spoken": "Fractions help us measure parts of a whole.",
++    "speech": [
++      [
++        0.35,
++        2.47
++      ]
++    ]
++  },
++  "ls-s4b": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.45,
++    "text": "This tube has four equal parts.",
++    "spoken": "This tube has four equal parts.",
++    "speech": [
++      [
++        0.3,
++        2.01
++      ]
++    ]
++  },
++  "ls-s5": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.08,
++    "text": "Let’s fill just one of these four equal parts.",
++    "spoken": "Let’s fill just one of these four equal parts.",
++    "speech": [
++      [
++        0.31,
++        2.63
++      ]
++    ]
++  },
++  "ls-s6a": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 1.7,
++    "text": "That’s one-fourth!",
++    "spoken": "That’s one-fourth!",
++    "speech": [
++      [
++        0.35,
++        1.24
++      ]
++    ]
++  },
++  "ls-s6b": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.55,
++    "text": "The numerator counts the filled parts.",
++    "spoken": "The numerator counts the filled parts.",
++    "speech": [
++      [
++        0.33,
++        2.11
++      ]
++    ]
++  },
++  "ls-s6c": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.7,
++    "text": "The denominator counts all the equal parts in one whole.",
++    "spoken": "The denominator counts all the equal parts in one whole.",
++    "speech": [
++      [
++        0.33,
++        1.01
++      ],
++      [
++        1.17,
++        3.19
++      ]
++    ]
++  },
++  "ls-s7q": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.08,
++    "text": "Your turn! What fraction of this tube is filled?",
++    "spoken": "Your turn! What fraction of this tube is filled?",
++    "speech": [
++      [
++        0.32,
++        0.92
++      ],
++      [
++        1.1,
++        2.57
++      ]
++    ]
++  },
++  "ls-s7ok": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.53,
++    "text": "3/8! Three of the eight equal parts are filled.",
++    "spoken": "three eighths! Three of the eight equal parts are filled.",
++    "speech": [
++      [
++        0.34,
++        0.97
++      ],
++      [
++        1.24,
++        3.05
++      ]
++    ]
++  },
++  "ls-s7n": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.17,
++    "text": "Count only the filled parts.",
++    "spoken": "Count only the filled parts.",
++    "speech": [
++      [
++        0.3,
++        1.75
++      ]
++    ]
++  },
++  "ls-s7d": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3,
++    "text": "Count all the equal parts in the whole tube.",
++    "spoken": "Count all the equal parts in the whole tube.",
++    "speech": [
++      [
++        0.3,
++        2.49
++      ]
++    ]
++  },
++  "ls-s7b": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 5.08,
++    "text": "Count the filled parts for the top number, and all the equal parts for the bottom number.",
++    "spoken": "Count the filled parts for the top number, and all the equal parts for the bottom number.",
++    "speech": [
++      [
++        0.3,
++        2.19
++      ],
++      [
++        2.58,
++        4.57
++      ]
++    ]
++  },
++  "ls-count": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.43,
++    "text": "Let’s count together. I’ve numbered the parts for you.",
++    "spoken": "Let’s count together. I’ve numbered the parts for you.",
++    "speech": [
++      [
++        0.31,
++        1.31
++      ],
++      [
++        1.62,
++        2.94
++      ]
++    ]
++  },
++  "ls-s8q": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.08,
++    "text": "Look at the denominators. What do you notice?",
++    "spoken": "Look at the denominators. What do you notice?",
++    "speech": [
++      [
++        0.31,
++        1.48
++      ],
++      [
++        1.79,
++        2.62
++      ]
++    ]
++  },
++  "ls-s8ok": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 1.9,
++    "text": "Yes, they’re the same!",
++    "spoken": "Yes, they’re the same!",
++    "speech": [
++      [
++        0.33,
++        1.41
++      ]
++    ]
++  },
++  "ls-s8no": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.13,
++    "text": "Compare the bottom numbers of the two fractions.",
++    "spoken": "Compare the bottom numbers of the two fractions.",
++    "speech": [
++      [
++        0.31,
++        2.67
++      ]
++    ]
++  },
++  "ls-s9a": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.42,
++    "text": "Both denominators are eleven.",
++    "spoken": "Both denominators are eleven.",
++    "speech": [
++      [
++        0.34,
++        1.93
++      ]
++    ]
++  },
++  "ls-s9b": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 4.1,
++    "text": "Fractions with the same denominator are called like fractions.",
++    "spoken": "Fractions with the same denominator are called like fractions.",
++    "speech": [
++      [
++        0.37,
++        2.12
++      ],
++      [
++        2.39,
++        3.62
++      ]
++    ]
++  },
++  "ls-s9c": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 4.2,
++    "text": "The parts are the same size. Only the filled amounts are different.",
++    "spoken": "The parts are the same size. Only the filled amounts are different.",
++    "speech": [
++      [
++        0.3,
++        1.77
++      ],
++      [
++        2.16,
++        3.72
++      ]
++    ]
++  },
++  "ls-s10q": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.48,
++    "text": "Do these two fractions have the same denominator?",
++    "spoken": "Do these two fractions have the same denominator?",
++    "speech": [
++      [
++        0.32,
++        1.5
++      ],
++      [
++        1.74,
++        2.95
++      ]
++    ]
++  },
++  "ls-s10ok": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.95,
++    "text": "Right! One denominator is six and the other is twelve.",
++    "spoken": "Right! One denominator is six and the other is twelve.",
++    "speech": [
++      [
++        0.32,
++        0.6
++      ],
++      [
++        0.79,
++        2.15
++      ],
++      [
++        2.38,
++        3.39
++      ]
++    ]
++  },
++  "ls-s10no": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.13,
++    "text": "Compare the bottom numbers: six and twelve.",
++    "spoken": "Compare the bottom numbers: six and twelve.",
++    "speech": [
++      [
++        0.31,
++        1.51
++      ],
++      [
++        1.74,
++        2.59
++      ]
++    ]
++  },
++  "ls-s11a": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 4.33,
++    "text": "Fractions with different denominators are called unlike fractions.",
++    "spoken": "Fractions with different denominators are called unlike fractions.",
++    "speech": [
++      [
++        0.37,
++        2.11
++      ],
++      [
++        2.39,
++        3.85
++      ]
++    ]
++  },
++  "ls-s11b": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.95,
++    "text": "The same numerator does not make them like.",
++    "spoken": "The same numerator does not make them like.",
++    "speech": [
++      [
++        0.32,
++        1.3
++      ],
++      [
++        1.52,
++        2.47
++      ]
++    ]
++  },
++  "ls-s12q": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.7,
++    "text": "Can you sort these pairs into like and unlike fractions?",
++    "spoken": "Can you sort these pairs into like and unlike fractions?",
++    "speech": [
++      [
++        0.31,
++        1.45
++      ],
++      [
++        1.57,
++        3.21
++      ]
++    ]
++  },
++  "ls-s12how": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.85,
++    "text": "Drag a pair onto a tray, or tap a pair and then a tray.",
++    "spoken": "Drag a pair onto a tray, or tap a pair and then a tray.",
++    "speech": [
++      [
++        0.32,
++        1.54
++      ],
++      [
++        1.83,
++        3.34
++      ]
++    ]
++  },
++  "ls-s12no": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.23,
++    "text": "Compare the denominators, not the numerators.",
++    "spoken": "Compare the denominators, not the numerators.",
++    "speech": [
++      [
++        0.31,
++        1.58
++      ],
++      [
++        1.84,
++        2.78
++      ]
++    ]
++  },
++  "ls-s12x": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 4.6,
++    "text": "Same bottom numbers means like. Different bottom numbers means unlike.",
++    "spoken": "Same bottom numbers means like. Different bottom numbers means unlike.",
++    "speech": [
++      [
++        0.28,
++        1.95
++      ],
++      [
++        2.39,
++        4.12
++      ]
++    ]
++  },
++  "ls-s12ok": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.78,
++    "text": "All sorted! Like fractions share the same denominator.",
++    "spoken": "All sorted! Like fractions share the same denominator.",
++    "speech": [
++      [
++        0.33,
++        0.92
++      ],
++      [
++        1.22,
++        3.26
++      ]
++    ]
++  },
++  "ls-s13": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.9,
++    "text": "Remember these like fractions? What if we added them together?",
++    "spoken": "Remember these like fractions? What if we added them together?",
++    "speech": [
++      [
++        0.31,
++        1.81
++      ],
++      [
++        2.16,
++        3.39
++      ]
++    ]
++  },
++  "ls-s14": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.38,
++    "text": "Let’s combine 3/11 and 5/11.",
++    "spoken": "Let’s combine three elevenths and five elevenths.",
++    "speech": [
++      [
++        0.33,
++        1.79
++      ],
++      [
++        1.96,
++        2.92
++      ]
++    ]
++  },
++  "ls-s15q": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.38,
++    "text": "How many elevenths do we have now?",
++    "spoken": "How many elevenths do we have now?",
++    "speech": [
++      [
++        0.32,
++        1.87
++      ]
++    ]
++  },
++  "ls-s15ok": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.7,
++    "text": "8/11! Let’s see what changed.",
++    "spoken": "eight elevenths! Let’s see what changed.",
++    "speech": [
++      [
++        0.33,
++        1.1
++      ],
++      [
++        1.25,
++        2.23
++      ]
++    ]
++  },
++  "ls-s15no": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 4.05,
++    "text": "Count the filled elevenths. Each part is still one-eleventh.",
++    "spoken": "Count the filled elevenths. Each part is still one-eleventh.",
++    "speech": [
++      [
++        0.3,
++        1.56
++      ],
++      [
++        1.93,
++        3.47
++      ]
++    ]
++  },
++  "ls-s16a": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 4,
++    "text": "3/11 + 5/11 = 8/11.",
++    "spoken": "three elevenths plus five elevenths equals eight elevenths.",
++    "speech": [
++      [
++        0.34,
++        2.12
++      ],
++      [
++        2.38,
++        3.53
++      ]
++    ]
++  },
++  "ls-s16b": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.4,
++    "text": "Each part is still one-eleventh.",
++    "spoken": "Each part is still one-eleventh.",
++    "speech": [
++      [
++        0.32,
++        1.83
++      ]
++    ]
++  },
++  "ls-s17a": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 5.25,
++    "text": "When adding like fractions, add the numerators and keep the denominator the same.",
++    "spoken": "When adding like fractions, add the numerators and keep the denominator the same.",
++    "speech": [
++      [
++        0.31,
++        1.59
++      ],
++      [
++        1.96,
++        4.74
++      ]
++    ]
++  },
++  "ls-s17b": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.2,
++    "text": "The parts stay the same size.",
++    "spoken": "The parts stay the same size.",
++    "speech": [
++      [
++        0.3,
++        1.76
++      ]
++    ]
++  },
++  "ls-s18q": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 4.03,
++    "text": "Now use the same idea to add 2/8 and 3/8.",
++    "spoken": "Now use the same idea to add two eighths and three eighths.",
++    "speech": [
++      [
++        0.32,
++        2.6
++      ],
++      [
++        2.78,
++        3.3
++      ],
++      [
++        3.44,
++        3.56
++      ]
++    ]
++  },
++  "ls-s18how": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.83,
++    "text": "Tap the empty tube to show how full it will be, then check.",
++    "spoken": "Tap the empty tube to show how full it will be, then check.",
++    "speech": [
++      [
++        0.3,
++        2.46
++      ],
++      [
++        2.77,
++        3.22
++      ]
++    ]
++  },
++  "ls-s18ok": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.78,
++    "text": "5/8! The parts are still eighths.",
++    "spoken": "five eighths! The parts are still eighths.",
++    "speech": [
++      [
++        0.37,
++        0.99
++      ],
++      [
++        1.16,
++        2.33
++      ]
++    ]
++  },
++  "ls-s18no": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 4,
++    "text": "Combine the filled parts. Keep eight as the denominator.",
++    "spoken": "Combine the filled parts. Keep eight as the denominator.",
++    "speech": [
++      [
++        0.31,
++        1.56
++      ],
++      [
++        1.93,
++        3.5
++      ]
++    ]
++  },
++  "ls-s18x": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.73,
++    "text": "Two parts and three parts. Count them up from the bottom.",
++    "spoken": "Two parts and three parts. Count them up from the bottom.",
++    "speech": [
++      [
++        0.3,
++        1.8
++      ],
++      [
++        2.12,
++        3.25
++      ]
++    ]
++  },
++  "ls-s19": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 4.33,
++    "text": "Back to our 8/11 mixture. Let’s add 2/11 more.",
++    "spoken": "Back to our eight elevenths mixture. Let’s add two elevenths more.",
++    "speech": [
++      [
++        0.33,
++        1.98
++      ],
++      [
++        2.4,
++        3.83
++      ]
++    ]
++  },
++  "ls-s20a": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 5.1,
++    "text": "10/11! We can add three like fractions by adding all three numerators.",
++    "spoken": "ten elevenths! We can add three like fractions by adding all three numerators.",
++    "speech": [
++      [
++        0.3,
++        1.12
++      ],
++      [
++        1.5,
++        4.64
++      ]
++    ]
++  },
++  "ls-s20b": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.33,
++    "text": "Keep the denominator eleven.",
++    "spoken": "Keep the denominator eleven.",
++    "speech": [
++      [
++        0.29,
++        1.84
++      ]
++    ]
++  },
++  "ls-s21q": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.75,
++    "text": "Your turn! Add all three fractions.",
++    "spoken": "Your turn! Add all three fractions.",
++    "speech": [
++      [
++        0.32,
++        0.84
++      ],
++      [
++        1.03,
++        2.31
++      ]
++    ]
++  },
++  "ls-s21ok": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 5.5,
++    "text": "7/12! You added one, two and four, and kept twelve as the denominator.",
++    "spoken": "seven twelfths! You added one, two and four, and kept twelve as the denominator.",
++    "speech": [
++      [
++        0.29,
++        1.18
++      ],
++      [
++        1.54,
++        3.08
++      ],
++      [
++        3.24,
++        3.49
++      ],
++      [
++        3.64,
++        4.98
++      ]
++    ]
++  },
++  "ls-s21n": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.08,
++    "text": "Add the three top numbers.",
++    "spoken": "Add the three top numbers.",
++    "speech": [
++      [
++        0.32,
++        1.65
++      ]
++    ]
++  },
++  "ls-s21d": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.25,
++    "text": "The denominator stays twelve.",
++    "spoken": "The denominator stays twelve.",
++    "speech": [
++      [
++        0.32,
++        1.69
++      ]
++    ]
++  },
++  "ls-s21b": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.85,
++    "text": "Add the three top numbers. The denominator stays twelve.",
++    "spoken": "Add the three top numbers. The denominator stays twelve.",
++    "speech": [
++      [
++        0.32,
++        1.56
++      ],
++      [
++        1.9,
++        3.29
++      ]
++    ]
++  },
++  "ls-s21x": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.1,
++    "text": "One plus two plus four. What do you get?",
++    "spoken": "One plus two plus four. What do you get?",
++    "speech": [
++      [
++        0.31,
++        1.64
++      ],
++      [
++        1.93,
++        2.64
++      ]
++    ]
++  },
++  "ls-s22q": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.75,
++    "text": "Will these amounts fit in one whole tube?",
++    "spoken": "Will these amounts fit in one whole tube?",
++    "speech": [
++      [
++        0.34,
++        2.24
++      ]
++    ]
++  },
++  "ls-s22yes": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 1.68,
++    "text": "Let’s find out!",
++    "spoken": "Let’s find out!",
++    "speech": [
++      [
++        0.33,
++        1.21
++      ]
++    ]
++  },
++  "ls-s22no": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.3,
++    "text": "Good thinking! Let’s find out.",
++    "spoken": "Good thinking! Let’s find out.",
++    "speech": [
++      [
++        0.32,
++        1.85
++      ]
++    ]
++  },
++  "ls-s23i": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.42,
++    "text": "Let’s mix them and see what happens.",
++    "spoken": "Let’s mix them and see what happens.",
++    "speech": [
++      [
++        0.31,
++        1.97
++      ]
++    ]
++  },
++  "ls-s23a": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.38,
++    "text": "One full tube is 9/9.",
++    "spoken": "One full tube is nine ninths.",
++    "speech": [
++      [
++        0.32,
++        1.94
++      ]
++    ]
++  },
++  "ls-s23b": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.98,
++    "text": "With 4/9 more, that’s 13/9.",
++    "spoken": "With four ninths more, that’s 13 ninths.",
++    "speech": [
++      [
++        0.3,
++        1.25
++      ],
++      [
++        1.5,
++        2.54
++      ]
++    ]
++  },
++  "ls-s24q": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.88,
++    "text": "Now try 4/5 + 3/5.",
++    "spoken": "Now try four fifths plus three fifths.",
++    "speech": [
++      [
++        0.31,
++        2.17
++      ],
++      [
++        2.31,
++        2.42
++      ]
++    ]
++  },
++  "ls-s24ok": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 4.85,
++    "text": "7/5! Five-fifths fill one tube, and two-fifths fill another.",
++    "spoken": "seven fifths! Five-fifths fill one tube, and two-fifths fill another.",
++    "speech": [
++      [
++        0.3,
++        0.88
++      ],
++      [
++        1.03,
++        1.15
++      ],
++      [
++        1.57,
++        2.95
++      ],
++      [
++        3.07,
++        4.34
++      ]
++    ]
++  },
++  "ls-s24w10": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 4.15,
++    "text": "The parts are still fifths. Keep five as the denominator.",
++    "spoken": "The parts are still fifths. Keep five as the denominator.",
++    "speech": [
++      [
++        0.3,
++        1.33
++      ],
++      [
++        1.48,
++        1.61
++      ],
++      [
++        1.98,
++        3.65
++      ]
++    ]
++  },
++  "ls-s24w1": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.42,
++    "text": "This time, combine the amounts.",
++    "spoken": "This time, combine the amounts.",
++    "speech": [
++      [
++        0.32,
++        0.88
++      ],
++      [
++        1,
++        1.99
++      ]
++    ]
++  },
++  "ls-s24aq": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 4.8,
++    "text": "Bolt needs 7/8, but we have 3/8. How much more do we need?",
++    "spoken": "Bolt needs seven eighths, but we have three eighths. How much more do we need?",
++    "speech": [
++      [
++        0.3,
++        2.86
++      ],
++      [
++        3.28,
++        4.31
++      ]
++    ]
++  },
++  "ls-s24ano": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.05,
++    "text": "Count the gap from the starting level to the target.",
++    "spoken": "Count the gap from the starting level to the target.",
++    "speech": [
++      [
++        0.3,
++        2.56
++      ]
++    ]
++  },
++  "ls-s24ax": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.88,
++    "text": "Count the empty parts between the potion and the gold line.",
++    "spoken": "Count the empty parts between the potion and the gold line.",
++    "speech": [
++      [
++        0.3,
++        2.34
++      ],
++      [
++        2.54,
++        3.38
++      ]
++    ]
++  },
++  "ls-s24aok": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.48,
++    "text": "4/8 more! Let’s add it.",
++    "spoken": "four eighths more! Let’s add it.",
++    "speech": [
++      [
++        0.36,
++        1.22
++      ],
++      [
++        1.43,
++        2.02
++      ]
++    ]
++  },
++  "ls-s24adone": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 5.1,
++    "text": "3/8 + 4/8 = 7/8. Just what Bolt ordered!",
++    "spoken": "three eighths plus four eighths equals seven eighths. Just what Bolt ordered!",
++    "speech": [
++      [
++        0.35,
++        3
++      ],
++      [
++        3.44,
++        4.59
++      ]
++    ]
++  },
++  "ls-s25": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.95,
++    "text": "Here is our 10/11 mixture. What if we take some away?",
++    "spoken": "Here is our ten elevenths mixture. What if we take some away?",
++    "speech": [
++      [
++        0.33,
++        2.04
++      ],
++      [
++        2.4,
++        3.47
++      ]
++    ]
++  },
++  "ls-s26": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.78,
++    "text": "Take away 4/11 from the tube.",
++    "spoken": "Take away four elevenths from the tube.",
++    "speech": [
++      [
++        0.31,
++        2.27
++      ]
++    ]
++  },
++  "ls-s27q": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.13,
++    "text": "How many elevenths are left?",
++    "spoken": "How many elevenths are left?",
++    "speech": [
++      [
++        0.32,
++        1.68
++      ]
++    ]
++  },
++  "ls-s27ok": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2,
++    "text": "6/11 remain.",
++    "spoken": "six elevenths remain.",
++    "speech": [
++      [
++        0.3,
++        1.54
++      ]
++    ]
++  },
++  "ls-s27w4": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.73,
++    "text": "That’s what we removed. Count what’s left in the first tube.",
++    "spoken": "That’s what we removed. Count what’s left in the first tube.",
++    "speech": [
++      [
++        0.33,
++        1.36
++      ],
++      [
++        1.7,
++        3.22
++      ]
++    ]
++  },
++  "ls-s27no": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.4,
++    "text": "Count the filled parts that remain.",
++    "spoken": "Count the filled parts that remain.",
++    "speech": [
++      [
++        0.29,
++        1.92
++      ]
++    ]
++  },
++  "ls-s28a": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 4.15,
++    "text": "10/11 − 4/11 = 6/11.",
++    "spoken": "ten elevenths minus four elevenths equals six elevenths.",
++    "speech": [
++      [
++        0.31,
++        1.48
++      ],
++      [
++        1.74,
++        3.67
++      ]
++    ]
++  },
++  "ls-s28b": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 4.33,
++    "text": "6/11 are left. Each part is still the same size.",
++    "spoken": "six elevenths are left. Each part is still the same size.",
++    "speech": [
++      [
++        0.32,
++        1.53
++      ],
++      [
++        2.04,
++        3.86
++      ]
++    ]
++  },
++  "ls-s29": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 6,
++    "text": "When subtracting like fractions, subtract the numerators and keep the denominator the same.",
++    "spoken": "When subtracting like fractions, subtract the numerators and keep the denominator the same.",
++    "speech": [
++      [
++        0.31,
++        1.91
++      ],
++      [
++        2.28,
++        2.75
++      ],
++      [
++        2.88,
++        3.65
++      ],
++      [
++        3.91,
++        5.49
++      ]
++    ]
++  },
++  "ls-s30q": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 4.53,
++    "text": "Start with 7/8 and take away 4/8. How much remains?",
++    "spoken": "Start with seven eighths and take away four eighths. How much remains?",
++    "speech": [
++      [
++        0.29,
++        2.69
++      ],
++      [
++        3.14,
++        4.06
++      ]
++    ]
++  },
++  "ls-s30how": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.58,
++    "text": "Tap the tube to show the level that remains, then check.",
++    "spoken": "Tap the tube to show the level that remains, then check.",
++    "speech": [
++      [
++        0.3,
++        2.25
++      ],
++      [
++        2.52,
++        2.97
++      ]
++    ]
++  },
++  "ls-s30ok": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 1.78,
++    "text": "3/8 are left.",
++    "spoken": "three eighths are left.",
++    "speech": [
++      [
++        0.34,
++        1.35
++      ]
++    ]
++  },
++  "ls-s30w4": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.5,
++    "text": "4/8 is what you remove. How much remains?",
++    "spoken": "four eighths is what you remove. How much remains?",
++    "speech": [
++      [
++        0.37,
++        1.81
++      ],
++      [
++        2.17,
++        3.03
++      ]
++    ]
++  },
++  "ls-s30no": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.8,
++    "text": "Start at seven parts and remove four.",
++    "spoken": "Start at seven parts and remove four.",
++    "speech": [
++      [
++        0.3,
++        2.29
++      ]
++    ]
++  },
++  "ls-s30x": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 4.2,
++    "text": "Count down four parts from the top. Where does the potion stop?",
++    "spoken": "Count down four parts from the top. Where does the potion stop?",
++    "speech": [
++      [
++        0.3,
++        2.13
++      ],
++      [
++        2.5,
++        3.73
++      ]
++    ]
++  },
++  "ls-s31q": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.98,
++    "text": "Use the same rule to subtract 3/9 from 8/9.",
++    "spoken": "Use the same rule to subtract three ninths from eight ninths.",
++    "speech": [
++      [
++        0.33,
++        2.52
++      ],
++      [
++        2.77,
++        3.51
++      ]
++    ]
++  },
++  "ls-s31ok": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.08,
++    "text": "5/9! The denominator stays nine.",
++    "spoken": "five ninths! The denominator stays nine.",
++    "speech": [
++      [
++        0.35,
++        1.03
++      ],
++      [
++        1.25,
++        2.58
++      ]
++    ]
++  },
++  "ls-s31n": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.03,
++    "text": "Subtract three from eight.",
++    "spoken": "Subtract three from eight.",
++    "speech": [
++      [
++        0.29,
++        1.57
++      ]
++    ]
++  },
++  "ls-s31d": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 4.33,
++    "text": "The equal parts are still ninths, so the denominator stays nine.",
++    "spoken": "The equal parts are still ninths, so the denominator stays nine.",
++    "speech": [
++      [
++        0.32,
++        1.95
++      ],
++      [
++        2.24,
++        3.81
++      ]
++    ]
++  },
++  "ls-s31b": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 4.03,
++    "text": "Subtract three from eight. The equal parts are still ninths.",
++    "spoken": "Subtract three from eight. The equal parts are still ninths.",
++    "speech": [
++      [
++        0.29,
++        1.58
++      ],
++      [
++        1.94,
++        3.57
++      ]
++    ]
++  },
++  "ls-s31x": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.33,
++    "text": "Eight minus three. What’s left?",
++    "spoken": "Eight minus three. What’s left?",
++    "speech": [
++      [
++        0.32,
++        1.15
++      ],
++      [
++        1.3,
++        1.89
++      ]
++    ]
++  },
++  "ls-s32q": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 5.03,
++    "text": "We have 10/11. We need 6/11. How much do we take away?",
++    "spoken": "We have ten elevenths. We need six elevenths. How much do we take away?",
++    "speech": [
++      [
++        0.31,
++        1.46
++      ],
++      [
++        1.66,
++        2.87
++      ],
++      [
++        3.2,
++        4.52
++      ]
++    ]
++  },
++  "ls-s32no": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.35,
++    "text": "Count the gap between the starting level and the target.",
++    "spoken": "Count the gap between the starting level and the target.",
++    "speech": [
++      [
++        0.3,
++        0.91
++      ],
++      [
++        1.1,
++        2.89
++      ]
++    ]
++  },
++  "ls-s32x": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.58,
++    "text": "Count the parts above the gold line. I’ve numbered them.",
++    "spoken": "Count the parts above the gold line. I’ve numbered them.",
++    "speech": [
++      [
++        0.3,
++        1.93
++      ],
++      [
++        2.32,
++        3.09
++      ]
++    ]
++  },
++  "ls-s32ok": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.6,
++    "text": "Taking away 4/11 will leave 6/11.",
++    "spoken": "Taking away four elevenths will leave six elevenths.",
++    "speech": [
++      [
++        0.32,
++        1.02
++      ],
++      [
++        1.27,
++        3.13
++      ]
++    ]
++  },
++  "ls-s33": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 5.33,
++    "text": "Taking away 4/11 leaves 6/11, exactly what Tutu needs!",
++    "spoken": "Taking away four elevenths leaves six elevenths, exactly what Tutu needs!",
++    "speech": [
++      [
++        0.32,
++        2.88
++      ],
++      [
++        3.26,
++        4.85
++      ]
++    ]
++  },
++  "ls-s34q": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 4.97,
++    "text": "Start with 11/12. How much should you take away to leave 5/12?",
++    "spoken": "Start with eleven twelfths. How much should you take away to leave five twelfths?",
++    "speech": [
++      [
++        0.28,
++        1.47
++      ],
++      [
++        1.62,
++        1.73
++      ],
++      [
++        2.14,
++        4.27
++      ],
++      [
++        4.4,
++        4.51
++      ]
++    ]
++  },
++  "ls-s34no": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.13,
++    "text": "What must you subtract from eleven to get five?",
++    "spoken": "What must you subtract from eleven to get five?",
++    "speech": [
++      [
++        0.31,
++        2.15
++      ],
++      [
++        2.27,
++        2.57
++      ]
++    ]
++  },
++  "ls-s34ok": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.68,
++    "text": "6/12! Eleven take away six leaves five.",
++    "spoken": "six twelfths! Eleven take away six leaves five.",
++    "speech": [
++      [
++        0.31,
++        0.84
++      ],
++      [
++        1,
++        1.06
++      ],
++      [
++        1.33,
++        3.15
++      ]
++    ]
++  },
++  "ls-s35": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.35,
++    "text": "This tube is 1/4 filled.",
++    "spoken": "This tube is one fourth filled.",
++    "speech": [
++      [
++        0.32,
++        1.87
++      ]
++    ]
++  },
++  "ls-s36": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.4,
++    "text": "What if we divide each part into two equal parts?",
++    "spoken": "What if we divide each part into two equal parts?",
++    "speech": [
++      [
++        0.32,
++        1.57
++      ],
++      [
++        1.72,
++        2.96
++      ]
++    ]
++  },
++  "ls-s37q": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 1.95,
++    "text": "Now how much is filled?",
++    "spoken": "Now how much is filled?",
++    "speech": [
++      [
++        0.3,
++        1.46
++      ]
++    ]
++  },
++  "ls-s37ok": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.28,
++    "text": "Two of the eight parts are filled.",
++    "spoken": "Two of the eight parts are filled.",
++    "speech": [
++      [
++        0.3,
++        1.8
++      ]
++    ]
++  },
++  "ls-s37eq": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.08,
++    "text": "That’s the same amount! How many eighths is it?",
++    "spoken": "That’s the same amount! How many eighths is it?",
++    "speech": [
++      [
++        0.33,
++        1.36
++      ],
++      [
++        1.62,
++        2.6
++      ]
++    ]
++  },
++  "ls-s38": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.63,
++    "text": "1/4 and 2/8 represent the same amount.",
++    "spoken": "one fourth and two eighths represent the same amount.",
++    "speech": [
++      [
++        0.31,
++        1.68
++      ],
++      [
++        1.95,
++        3.15
++      ]
++    ]
++  },
++  "ls-s39": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.65,
++    "text": "What if we divide each part into three equal parts?",
++    "spoken": "What if we divide each part into three equal parts?",
++    "speech": [
++      [
++        0.32,
++        1.6
++      ],
++      [
++        1.83,
++        2.02
++      ],
++      [
++        2.14,
++        3.22
++      ]
++    ]
++  },
++  "ls-s40ok": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.9,
++    "text": "Three of the twelve equal parts are filled.",
++    "spoken": "Three of the twelve equal parts are filled.",
++    "speech": [
++      [
++        0.35,
++        2.43
++      ]
++    ]
++  },
++  "ls-s40eq": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.8,
++    "text": "Same amount! Now write it in twelfths.",
++    "spoken": "Same amount! Now write it in twelfths.",
++    "speech": [
++      [
++        0.3,
++        0.99
++      ],
++      [
++        1.22,
++        2.11
++      ],
++      [
++        2.26,
++        2.38
++      ]
++    ]
++  },
++  "ls-s41a": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 4.43,
++    "text": "These are equivalent fractions because they represent the same amount.",
++    "spoken": "These are equivalent fractions because they represent the same amount.",
++    "speech": [
++      [
++        0.31,
++        1.91
++      ],
++      [
++        2.26,
++        3.95
++      ]
++    ]
++  },
++  "ls-s41b": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 5.73,
++    "text": "Multiplying the top and bottom by the same number changes the numbers, not the amount.",
++    "spoken": "Multiplying the top and bottom by the same number changes the numbers, not the amount.",
++    "speech": [
++      [
++        0.32,
++        2.86
++      ],
++      [
++        3.18,
++        4.21
++      ],
++      [
++        4.55,
++        5.27
++      ]
++    ]
++  },
++  "ls-s42q": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.93,
++    "text": "Tap the fractions equivalent to 1/3.",
++    "spoken": "Tap the fractions equivalent to one third.",
++    "speech": [
++      [
++        0.3,
++        2.41
++      ]
++    ]
++  },
++  "ls-s42each": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.6,
++    "text": "Yes! That one is the same amount.",
++    "spoken": "Yes! That one is the same amount.",
++    "speech": [
++      [
++        0.33,
++        2.12
++      ]
++    ]
++  },
++  "ls-s42w36": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.95,
++    "text": "3/6 is one-half. Is that the same as 1/3?",
++    "spoken": "three sixths is one-half. Is that the same as one third?",
++    "speech": [
++      [
++        0.34,
++        1.58
++      ],
++      [
++        2.02,
++        3.44
++      ]
++    ]
++  },
++  "ls-s42w29": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.58,
++    "text": "2/9 is less than 1/3.",
++    "spoken": "two ninths is less than one third.",
++    "speech": [
++      [
++        0.3,
++        2.06
++      ]
++    ]
++  },
++  "ls-s42ok": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.43,
++    "text": "2/6 and 3/9 both equal 1/3!",
++    "spoken": "two sixths and three ninths both equal one third!",
++    "speech": [
++      [
++        0.3,
++        2.91
++      ]
++    ]
++  },
++  "ls-s43": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.95,
++    "text": "Can we write the same potion amount using smaller numbers?",
++    "spoken": "Can we write the same potion amount using smaller numbers?",
++    "speech": [
++      [
++        0.31,
++        1.71
++      ],
++      [
++        1.96,
++        3.48
++      ]
++    ]
++  },
++  "ls-s44a": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.88,
++    "text": "First, find the factors of eight and ten.",
++    "spoken": "First, find the factors of eight and ten.",
++    "speech": [
++      [
++        0.36,
++        0.69
++      ],
++      [
++        0.86,
++        2.39
++      ]
++    ]
++  },
++  "ls-s44b": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.73,
++    "text": "A factor divides a number exactly.",
++    "spoken": "A factor divides a number exactly.",
++    "speech": [
++      [
++        0.31,
++        2.24
++      ]
++    ]
++  },
++  "ls-s45a": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.42,
++    "text": "One and two are common factors.",
++    "spoken": "One and two are common factors.",
++    "speech": [
++      [
++        0.32,
++        1.99
++      ]
++    ]
++  },
++  "ls-s45b": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.63,
++    "text": "Two is the highest common factor.",
++    "spoken": "Two is the highest common factor.",
++    "speech": [
++      [
++        0.32,
++        2.11
++      ]
++    ]
++  },
++  "ls-s46a": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.48,
++    "text": "Divide the numerator and the denominator by two.",
++    "spoken": "Divide the numerator and the denominator by two.",
++    "speech": [
++      [
++        0.32,
++        1.38
++      ],
++      [
++        1.66,
++        2.93
++      ]
++    ]
++  },
++  "ls-s46b": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.45,
++    "text": "8/10 becomes 4/5.",
++    "spoken": "eight tenths becomes four fifths.",
++    "speech": [
++      [
++        0.32,
++        1.74
++      ],
++      [
++        1.89,
++        2
++      ]
++    ]
++  },
++  "ls-s47": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 5.98,
++    "text": "4/5 is in lowest terms, because four and five have no common factor other than one.",
++    "spoken": "four fifths is in lowest terms, because four and five have no common factor other than one.",
++    "speech": [
++      [
++        0.37,
++        0.81
++      ],
++      [
++        0.95,
++        2.24
++      ],
++      [
++        2.61,
++        5.46
++      ]
++    ]
++  },
++  "ls-s48q": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.38,
++    "text": "What is the highest common factor of six and twelve?",
++    "spoken": "What is the highest common factor of six and twelve?",
++    "speech": [
++      [
++        0.32,
++        2.84
++      ]
++    ]
++  },
++  "ls-s48no": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.13,
++    "text": "That’s a common factor. Is there a higher one?",
++    "spoken": "That’s a common factor. Is there a higher one?",
++    "speech": [
++      [
++        0.33,
++        1.44
++      ],
++      [
++        1.71,
++        2.64
++      ]
++    ]
++  },
++  "ls-s48ok": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.4,
++    "text": "Six is the highest number that divides both.",
++    "spoken": "Six is the highest number that divides both.",
++    "speech": [
++      [
++        0.3,
++        1.84
++      ],
++      [
++        2.02,
++        2.8
++      ]
++    ]
++  },
++  "ls-s49a": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.05,
++    "text": "Divide both by six.",
++    "spoken": "Divide both by six.",
++    "speech": [
++      [
++        0.32,
++        1.62
++      ]
++    ]
++  },
++  "ls-s49b": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.35,
++    "text": "6/12 becomes 1/2.",
++    "spoken": "six twelfths becomes one half.",
++    "speech": [
++      [
++        0.3,
++        1.81
++      ]
++    ]
++  },
++  "ls-s50q": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.15,
++    "text": "Simplify this fraction to its lowest terms.",
++    "spoken": "Simplify this fraction to its lowest terms.",
++    "speech": [
++      [
++        0.31,
++        2.69
++      ]
++    ]
++  },
++  "ls-s50ok": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 4.08,
++    "text": "3/4! Nine and twelve were both divided by three.",
++    "spoken": "three fourths! Nine and twelve were both divided by three.",
++    "speech": [
++      [
++        0.34,
++        1.01
++      ],
++      [
++        1.32,
++        3.59
++      ]
++    ]
++  },
++  "ls-s50same": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.65,
++    "text": "Is there a common factor other than one?",
++    "spoken": "Is there a common factor other than one?",
++    "speech": [
++      [
++        0.31,
++        2.16
++      ]
++    ]
++  },
++  "ls-s50more": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.45,
++    "text": "That’s the same amount. Can you simplify it further?",
++    "spoken": "That’s the same amount. Can you simplify it further?",
++    "speech": [
++      [
++        0.33,
++        1.36
++      ],
++      [
++        1.66,
++        2.95
++      ]
++    ]
++  },
++  "ls-s50no": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 5.15,
++    "text": "Find the highest common factor of nine and twelve, and divide both by it.",
++    "spoken": "Find the highest common factor of nine and twelve, and divide both by it.",
++    "speech": [
++      [
++        0.36,
++        3.03
++      ],
++      [
++        3.43,
++        4.67
++      ]
++    ]
++  },
++  "ls-s50x": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.58,
++    "text": "The highest common factor of nine and twelve is three.",
++    "spoken": "The highest common factor of nine and twelve is three.",
++    "speech": [
++      [
++        0.3,
++        3.05
++      ]
++    ]
++  },
++  "ls-s51q": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.63,
++    "text": "Subtract these fractions, then simplify your answer.",
++    "spoken": "Subtract these fractions, then simplify your answer.",
++    "speech": [
++      [
++        0.3,
++        1.58
++      ],
++      [
++        1.88,
++        3.14
++      ]
++    ]
++  },
++  "ls-s51no1": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.73,
++    "text": "Subtract the numerators. Keep the denominator ten.",
++    "spoken": "Subtract the numerators. Keep the denominator ten.",
++    "speech": [
++      [
++        0.29,
++        1.57
++      ],
++      [
++        1.9,
++        3.24
++      ]
++    ]
++  },
++  "ls-s51ok1": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 2.55,
++    "text": "4/10! Now simplify it.",
++    "spoken": "four tenths! Now simplify it.",
++    "speech": [
++      [
++        0.37,
++        0.99
++      ],
++      [
++        1.11,
++        2
++      ]
++    ]
++  },
++  "ls-s51no2": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.28,
++    "text": "Find the highest common factor of four and ten.",
++    "spoken": "Find the highest common factor of four and ten.",
++    "speech": [
++      [
++        0.35,
++        2.78
++      ]
++    ]
++  },
++  "ls-s51ok2": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.4,
++    "text": "4/10 is the same amount as 2/5.",
++    "spoken": "four tenths is the same amount as two fifths.",
++    "speech": [
++      [
++        0.37,
++        0.96
++      ],
++      [
++        1.12,
++        2.69
++      ],
++      [
++        2.85,
++        2.93
++      ]
++    ]
++  },
++  "ls-s51aa": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.3,
++    "text": "We can simplify the result of addition too!",
++    "spoken": "We can simplify the result of addition too!",
++    "speech": [
++      [
++        0.33,
++        1.29
++      ],
++      [
++        1.42,
++        2.79
++      ]
++    ]
++  },
++  "ls-s51ab": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.18,
++    "text": "2/8 + 4/8 = 6/8.",
++    "spoken": "two eighths plus four eighths equals six eighths.",
++    "speech": [
++      [
++        0.31,
++        2.7
++      ]
++    ]
++  },
++  "ls-s51ac": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 4.05,
++    "text": "Divide both by two, and 6/8 becomes 3/4.",
++    "spoken": "Divide both by two, and six eighths becomes three fourths.",
++    "speech": [
++      [
++        0.32,
++        1.47
++      ],
++      [
++        1.78,
++        3.6
++      ]
++    ]
++  },
++  "ls-s52i": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.08,
++    "text": "Let’s collect my magical knowledge cards!",
++    "spoken": "Let’s collect my magical knowledge cards!",
++    "speech": [
++      [
++        0.33,
++        2.62
++      ]
++    ]
++  },
++  "ls-c1": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 5.9,
++    "text": "The numerator counts filled parts; the denominator counts all equal parts in one whole.",
++    "spoken": "The numerator counts filled parts; the denominator counts all equal parts in one whole.",
++    "speech": [
++      [
++        0.33,
++        2.06
++      ],
++      [
++        2.48,
++        5.39
++      ]
++    ]
++  },
++  "ls-c2": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 5.75,
++    "text": "Like fractions have the same denominator. Unlike fractions have different denominators.",
++    "spoken": "Like fractions have the same denominator. Unlike fractions have different denominators.",
++    "speech": [
++      [
++        0.32,
++        1.08
++      ],
++      [
++        1.21,
++        2.51
++      ],
++      [
++        3.05,
++        5.3
++      ]
++    ]
++  },
++  "ls-c3": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3.55,
++    "text": "Add the numerators and keep the common denominator.",
++    "spoken": "Add the numerators and keep the common denominator.",
++    "speech": [
++      [
++        0.32,
++        1.29
++      ],
++      [
++        1.55,
++        3.03
++      ]
++    ]
++  },
++  "ls-c4": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 5.2,
++    "text": "A fraction can be greater than one whole. The extra potion fills another tube.",
++    "spoken": "A fraction can be greater than one whole. The extra potion fills another tube.",
++    "speech": [
++      [
++        0.29,
++        2.21
++      ],
++      [
++        2.69,
++        4.69
++      ]
++    ]
++  },
++  "ls-c5": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 6.43,
++    "text": "Subtract the numerators and keep the denominator. This helps us work out how much potion to remove.",
++    "spoken": "Subtract the numerators and keep the denominator. This helps us work out how much potion to remove.",
++    "speech": [
++      [
++        0.27,
++        0.75
++      ],
++      [
++        0.88,
++        1.59
++      ],
++      [
++        1.79,
++        3
++      ],
++      [
++        3.57,
++        5.89
++      ]
++    ]
++  },
++  "ls-c5b": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 3,
++    "text": "And adding helps us reach a higher target.",
++    "spoken": "And adding helps us reach a higher target.",
++    "speech": [
++      [
++        0.31,
++        1.35
++      ],
++      [
++        1.47,
++        2.53
++      ]
++    ]
++  },
++  "ls-c6": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 4.08,
++    "text": "Equivalent fractions use different numbers for the same amount.",
++    "spoken": "Equivalent fractions use different numbers for the same amount.",
++    "speech": [
++      [
++        0.3,
++        1.38
++      ],
++      [
++        1.7,
++        3.59
++      ]
++    ]
++  },
++  "ls-c7": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 7.3,
++    "text": "Divide both numbers by their highest common factor to simplify. Simplify final answers when required.",
++    "spoken": "Divide both numbers by their highest common factor to simplify. Simplify final answers when required.",
++    "speech": [
++      [
++        0.32,
++        3.9
++      ],
++      [
++        4.44,
++        6.81
++      ]
++    ]
++  },
++  "ls-s52end": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 4.05,
++    "text": "You’ve learned the magic of fractions! Let’s help our customers.",
++    "spoken": "You’ve learned the magic of fractions! Let’s help our customers.",
++    "speech": [
++      [
++        0.32,
++        1.98
++      ],
++      [
++        2.33,
++        3.59
++      ]
++    ]
++  },
++  "ls-s53": {
++    "speaker": "willa",
++    "voice": "af_heart",
++    "duration": 5.28,
++    "text": "Our customers are waiting. Let’s make their potions using the magic of fractions!",
++    "spoken": "Our customers are waiting. Let’s make their potions using the magic of fractions!",
++    "speech": [
++      [
++        0.31,
++        1.59
++      ],
++      [
++        2.07,
++        4.82
++      ]
++    ]
+   }
+ }
+diff --git a/src/app/App.tsx b/src/app/App.tsx
+index 7245288..8c65503 100644
+--- a/src/app/App.tsx
++++ b/src/app/App.tsx
+@@ -22,6 +22,9 @@ import { Overlays } from './Overlays';
+ // The 3D intro is split out so the title screen appears quickly.
+ const loadIntro = () => import('../scenes/IntroScene');
+ const IntroScene = lazy(loadIntro);
++// Willa's workshop lesson (after the intro, before the practice) is fetched while the title shows.
++const loadLesson = () => import('../scenes/LessonScene');
++const LessonScene = lazy(loadLesson);
+ // The closing cutscene is fetched during the last order (see usePrefetchScenes).
+ const loadEnding = () => import('../scenes/EndingScene');
+ const EndingScene = lazy(loadEnding);
+@@ -34,6 +37,7 @@ function usePrefetchScenes() {
+     if (state.phase !== 'title') return undefined;
+     const id = window.setTimeout(() => {
+       void loadIntro();
++      void loadLesson();
+     }, 1500);
+     return () => window.clearTimeout(id);
+   }, [state.phase]);
+@@ -55,7 +59,7 @@ function usePrefetchScenes() {
+     cafeStarted.current = true;
+     const first = getOrder(0).customerId;
+     preloadCafe(art, [first, getOrder(1).customerId]);
+-    preloadLines([...PRACTICE_STEPS.map((_, i) => `tut-${i}`), `${first}-request`, 'ins-firstOrder']);
++    preloadLines(['ls-s3', 'ls-s4a', 'ls-s4b', 'ls-s5', ...PRACTICE_STEPS.map((_, i) => `tut-${i}`), `${first}-request`, 'ins-firstOrder']);
+   }, [art]);
+   useEffect(() => {
+     window.addEventListener('intro-ready', startCafe);
+@@ -110,6 +114,9 @@ function Screen() {
+       return <TitleScene />;
+     case 'intro':
+       return <IntroScene />;
++    case 'lesson':
++      // Remounts on a dev jump (new token) so the chosen state starts cleanly.
++      return <LessonScene key={state.phaseToken} />;
+     case 'tutorial':
+       return <TutorialScene />;
+     case 'complete':
+diff --git a/src/app/DevJump.tsx b/src/app/DevJump.tsx
+index 3aa761b..f11bfeb 100644
+--- a/src/app/DevJump.tsx
++++ b/src/app/DevJump.tsx
+@@ -4,7 +4,7 @@
+  * dispatches DEV_JUMP, so the reducer sets up a consistent game at that point (earlier orders
+  * served, coins derived from them). Players never see it.
+  */
+-import { useState } from 'react';
++import { useEffect, useState } from 'react';
+ import { CUSTOMERS } from '../content/characters';
+ import { ORDER_COUNT, getOrder } from '../content/orders';
+ import { useGame } from '../game/GameContext';
+@@ -16,6 +16,17 @@ export const DEV_MODE = typeof window !== 'undefined' && new URLSearchParams(win
+ export function DevJump() {
+   const { dispatch } = useGame();
+   const [open, setOpen] = useState(false);
++  const [lessonOpen, setLessonOpen] = useState(false);
++  // The lesson's step list is only fetched when this menu opens, so players never download it here.
++  const [lessonSteps, setLessonSteps] = useState<readonly { readonly id: string; readonly title: string }[] | null>(null);
++  useEffect(() => {
++    if (!lessonOpen || lessonSteps) return undefined;
++    let live = true;
++    void import('../content/lessonSteps').then((m) => live && setLessonSteps(m.LESSON_STEPS));
++    return () => {
++      live = false;
++    };
++  }, [lessonOpen, lessonSteps]);
+   const jump = (target: DevJumpTarget) => {
+     dispatch({ type: 'DEV_JUMP', target });
+     setOpen(false);
+@@ -33,6 +44,18 @@ export function DevJump() {
+           <button type="button" onClick={() => jump({ screen: 'intro' })}>
+             Intro
+           </button>
++          <button type="button" onClick={() => setLessonOpen((o) => !o)} aria-expanded={lessonOpen} data-testid="dev-lesson">
++            Lesson {lessonOpen ? '▾' : '▸'}
++          </button>
++          {lessonOpen && lessonSteps && (
++            <div className="devjump__grid" data-testid="dev-lesson-steps">
++              {lessonSteps.map((step, i) => (
++                <button key={step.id} type="button" title={step.title} onClick={() => jump({ screen: 'lesson', step: i })} data-testid={`dev-lesson-${step.id}`}>
++                  {step.id}
++                </button>
++              ))}
++            </div>
++          )}
+           <button type="button" onClick={() => jump({ screen: 'tutorial' })}>
+             Tutorial
+           </button>
+diff --git a/src/audio/vo.ts b/src/audio/vo.ts
+index 08e5133..42dd1af 100644
+--- a/src/audio/vo.ts
++++ b/src/audio/vo.ts
+@@ -78,6 +78,15 @@ export function sayLine(id: string, muffled = false): void {
+   if (c) void audio.playLine(c.url, c.rate, c.speaker, muffled);
+ }
+ 
++/**
++ * Speak one line and resolve when it has finished (true) or could not play / was cut off (false:
++ * voice off, no sound, missing clip, interrupted). The lesson waits on this before moving on.
++ */
++export function speakLine(id: string): Promise<boolean> {
++  const c = clip(id);
++  return c ? audio.playLine(c.url, c.rate, c.speaker) : Promise.resolve(false);
++}
++
+ /** Speak lines one after another (interrupting any line in progress). */
+ export function sayLines(ids: readonly string[]): void {
+   const items = ids.map(clip).filter((c): c is NonNullable<ReturnType<typeof clip>> => c !== null);
+diff --git a/src/components/Icon.tsx b/src/components/Icon.tsx
+index a4a78e2..c76668c 100644
+--- a/src/components/Icon.tsx
++++ b/src/components/Icon.tsx
+@@ -14,9 +14,11 @@ export type IconName =
+   | 'skip'
+   | 'hint'
+   | 'bottle'
+-  | 'settings';
++  | 'settings'
++  | 'replay';
+ 
+ const PATHS: Record<IconName, string> = {
++  replay: 'M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v4h4M10.5 9.2v5.6l4.5-2.8z',
+   pause: 'M8 5v14M16 5v14',
+   play: 'M7 4.5v15l12-7.5z',
+   sound: 'M4 9.5v5h4l5 4.5v-14L8 9.5zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12',
+diff --git a/src/content/voice.ts b/src/content/voice.ts
+index f1c727f..6396cdf 100644
+--- a/src/content/voice.ts
++++ b/src/content/voice.ts
+@@ -13,6 +13,7 @@ import type { CustomerId, OrderDefinition } from '../game/types';
+ import { CUSTOMERS } from './characters';
+ import { FEEDBACK, INSTRUCTIONS, ORDER_REQUESTS, REQUESTED_HINTS, REWARD, SECOND_MISS_HINTS } from './dialogue';
+ import { ENDING_LINES } from './ending';
++import { LESSON_LINES } from './lesson';
+ import { PART_A_EVENTS, PART_B_LINES } from './intro';
+ import { ORDERS } from './orders';
+ import { PRACTICE_STEPS } from './tutorial';
+@@ -50,7 +51,7 @@ export interface VoiceLine {
+ 
+ const NUMBER = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+ const ORDINAL: Record<number, string> = {
+-  2: 'half', 3: 'third', 4: 'fourth', 5: 'fifth', 6: 'sixth', 7: 'seventh', 8: 'eighth', 9: 'ninth', 10: 'tenth', 12: 'twelfth',
++  2: 'half', 3: 'third', 4: 'fourth', 5: 'fifth', 6: 'sixth', 7: 'seventh', 8: 'eighth', 9: 'ninth', 10: 'tenth', 11: 'eleventh', 12: 'twelfth',
+ };
+ 
+ /** Turn a fraction into words: 5/8 → "five eighths", 1/5 → "one fifth". */
+@@ -127,6 +128,8 @@ export const VOICE_LINES: readonly VoiceLine[] = [
+   ...PART_A_EVENTS.filter((e) => e.caption && !e.caption.startsWith('[')).map((e, i) => ({ id: `nar-${i}`, speaker: 'narrator' as const, text: e.caption! })),
+   ...PART_B_LINES.map((l, i) => ({ id: `intro-${i}`, speaker: 'willa' as const, text: l.text })),
+   ...PRACTICE_STEPS.map((s, i) => ({ id: `tut-${i}`, speaker: 'willa' as const, text: s.text })),
++  // Willa's workshop lesson (content/lesson.ts), all in her own voice.
++  ...Object.entries(LESSON_LINES).map(([id, text]) => ({ id, speaker: 'willa' as const, text })),
+   ...ENDING_LINES.map((l) => ({ id: l.id, speaker: l.speaker, text: l.text })),
+   ...customerIds.flatMap((id) => {
+     const req = ORDER_REQUESTS[id];
+diff --git a/src/game/reducer.ts b/src/game/reducer.ts
+index d5afe1a..d08cad8 100644
+--- a/src/game/reducer.ts
++++ b/src/game/reducer.ts
+@@ -35,6 +35,7 @@ export function gameplayResumePhase(state: GameState): Phase {
+ /** A safe resting phase to return to (after replaying the intro): never a transient phase like pouring or serving. */
+ export function safeResumePhase(state: GameState): Phase {
+   if (!state.introSeen) return 'intro';
++  if (!state.lessonDone) return 'lesson';
+   if (!state.tutorialDone) return 'tutorial';
+   return gameplayResumePhase(state);
+ }
+@@ -66,9 +67,21 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
+     case 'INTRO_FINISHED': {
+       if (state.phase !== 'intro') return state;
+       const next = { ...state, introSeen: true, resumePhase: null };
+-      const phase = state.resumePhase ?? (state.tutorialDone ? gameplayResumePhase(next) : 'tutorial');
++      const phase = state.resumePhase ?? (!state.lessonDone ? 'lesson' : state.tutorialDone ? gameplayResumePhase(next) : 'tutorial');
+       return enterPhase(next, phase);
+     }
++    case 'LESSON_STEP': {
++      // Lesson progress only: no score, coins or orders change.
++      // (Not blocked by the pause menu: the lesson's own clock already stops while paused.)
++      if (state.phase !== 'lesson' || !Number.isInteger(action.step) || action.step < 0) return state;
++      return state.lessonStep === action.step ? state : { ...state, lessonStep: action.step };
++    }
++    case 'LESSON_FINISHED': {
++      // Once: only from the lesson itself; the tutorial (the game's practice) comes next.
++      if (state.phase !== 'lesson') return state;
++      const next = { ...state, lessonDone: true, overlay: 'none' as const };
++      return enterPhase(next, next.tutorialDone ? gameplayResumePhase(next) : 'tutorial');
++    }
+     case 'TUTORIAL_FINISHED': {
+       if (state.phase !== 'tutorial') return state;
+       const next = { ...state, tutorialDone: true };
+@@ -83,11 +96,12 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
+       const fresh: GameState = { ...createInitialState(state.settings), phaseToken: state.phaseToken };
+       const target = action.target;
+       if (target.screen === 'title' || target.screen === 'intro') return enterPhase(fresh, target.screen);
+-      if (target.screen === 'tutorial') return enterPhase({ ...fresh, introSeen: true }, 'tutorial');
++      if (target.screen === 'lesson') return enterPhase({ ...fresh, introSeen: true, lessonStep: Math.max(0, Math.floor(target.step)) }, 'lesson');
++      if (target.screen === 'tutorial') return enterPhase({ ...fresh, introSeen: true, lessonDone: true }, 'tutorial');
+       const upTo = target.screen === 'ending' ? ORDER_COUNT : Math.min(ORDER_COUNT - 1, Math.max(0, Math.floor(target.index)));
+       const served = Array.from({ length: ORDER_COUNT }, (_, k) => k < upTo);
+       return enterPhase(
+-        { ...fresh, introSeen: true, tutorialDone: true, orderIndex: Math.min(upTo, ORDER_COUNT - 1), completed: served, claimed: served },
++        { ...fresh, introSeen: true, lessonDone: true, tutorialDone: true, orderIndex: Math.min(upTo, ORDER_COUNT - 1), completed: served, claimed: served },
+         target.screen === 'ending' ? 'complete' : 'orderDialogue',
+       );
+     }
+diff --git a/src/game/save.ts b/src/game/save.ts
+index f582c73..cf869fc 100644
+--- a/src/game/save.ts
++++ b/src/game/save.ts
+@@ -3,7 +3,9 @@
+  *
+  * Format (version 1) — see docs/IMPLEMENTATION_HANDOFF.md "Save format":
+  *   { version, savedAt, orderIndex, history, mode, missCounts, completed, claimed,
+- *     introSeen, tutorialDone, settings }
++ *     introSeen, tutorialDone, settings, lessonDone?, lessonStep? }
++ *   (lessonDone / lessonStep were added later as optional fields; a save without them counts the
++ *   lesson as done if the player had already moved past it.)
+  *
+  * Rules:
+  * - Anything that fails validation is ignored (play starts fresh) rather than crashing.
+@@ -34,6 +36,10 @@ export interface SaveData {
+   readonly introSeen: boolean;
+   readonly tutorialDone: boolean;
+   readonly settings: Settings;
++  /** The workshop lesson (between the intro and the tutorial) is finished or skipped. */
++  readonly lessonDone: boolean;
++  /** Lesson state to resume at (index into the lesson's states). */
++  readonly lessonStep: number;
+ }
+ 
+ export function toSaveData(state: GameState, now: Date = new Date()): SaveData {
+@@ -52,6 +58,8 @@ export function toSaveData(state: GameState, now: Date = new Date()): SaveData {
+     introSeen: state.introSeen,
+     tutorialDone: state.tutorialDone,
+     settings: state.settings,
++    lessonDone: state.lessonDone,
++    lessonStep: state.lessonStep,
+   };
+ }
+ 
+@@ -139,6 +147,10 @@ export function parseSave(input: unknown): SaveData | null {
+     introSeen: raw.introSeen === true,
+     tutorialDone: raw.tutorialDone === true,
+     settings: parseSettings(raw.settings),
++    // Older saves have no lesson fields: a player already past the tutorial or the first order
++    // is past the lesson too.
++    lessonDone: raw.lessonDone === true || (raw.lessonDone === undefined && (raw.tutorialDone === true || index > 0 || raw.completed[0] === true)),
++    lessonStep: Number.isInteger(raw.lessonStep) && (raw.lessonStep as number) >= 0 && (raw.lessonStep as number) < 1000 ? (raw.lessonStep as number) : 0,
+   };
+ }
+ 
+@@ -154,6 +166,8 @@ export function stateFromSave(save: SaveData): GameState {
+     claimed: save.claimed,
+     introSeen: save.introSeen,
+     tutorialDone: save.tutorialDone,
++    lessonDone: save.lessonDone,
++    lessonStep: save.lessonStep,
+   };
+ }
+ 
+diff --git a/src/game/state.ts b/src/game/state.ts
+index f8e82e8..99c6470 100644
+--- a/src/game/state.ts
++++ b/src/game/state.ts
+@@ -14,6 +14,7 @@ import type { Mode, Operation, PortionAction, ServeResult } from './types';
+ export type Phase =
+   | 'title'
+   | 'intro'
++  | 'lesson'
+   | 'tutorial'
+   | 'orderDialogue'
+   | 'input'
+@@ -74,6 +75,10 @@ export interface GameState {
+   readonly notice: Notice | null;
+   readonly requestedHint: RequestedHint | null;
+   readonly introSeen: boolean;
++  /** Willa's workshop lesson finished or skipped (it then hands over to the tutorial). */
++  readonly lessonDone: boolean;
++  /** Where the lesson is (index into LESSON_STEPS): a replayed intro or a pause returns here. */
++  readonly lessonStep: number;
+   readonly tutorialDone: boolean;
+   /** Where play continues after a replayed intro (null for a first viewing). */
+   readonly resumePhase: Phase | null;
+@@ -86,6 +91,7 @@ export interface GameState {
+ export type DevJumpTarget =
+   | { readonly screen: 'title' }
+   | { readonly screen: 'intro' }
++  | { readonly screen: 'lesson'; readonly step: number }
+   | { readonly screen: 'tutorial' }
+   | { readonly screen: 'order'; readonly index: number }
+   | { readonly screen: 'ending' };
+@@ -94,6 +100,10 @@ export type GameAction =
+   | { readonly type: 'NEW_GAME' }
+   | { readonly type: 'REPLAY_INTRO' }
+   | { readonly type: 'INTRO_FINISHED' }
++  /** The lesson moved on to another state (its progress; never touches gameplay). */
++  | { readonly type: 'LESSON_STEP'; readonly step: number }
++  /** Open Potion Café (or Skip lesson): hand over to the tutorial, once. */
++  | { readonly type: 'LESSON_FINISHED' }
+   | { readonly type: 'TUTORIAL_FINISHED' }
+   | { readonly type: 'SELECT_MODE'; readonly mode: Operation }
+   | { readonly type: 'APPLY_PORTION'; readonly cardId: string }
+@@ -138,6 +148,8 @@ export function createInitialState(settings: Settings = DEFAULT_SETTINGS): GameS
+     notice: null,
+     requestedHint: null,
+     introSeen: false,
++    lessonDone: false,
++    lessonStep: 0,
+     tutorialDone: false,
+     resumePhase: null,
+     settings,
+diff --git a/src/scenes/world/CafeWorld.tsx b/src/scenes/world/CafeWorld.tsx
+index 318965c..43ca6a4 100644
+--- a/src/scenes/world/CafeWorld.tsx
++++ b/src/scenes/world/CafeWorld.tsx
+@@ -38,6 +38,10 @@ interface Props {
+   /** The previous customer walking back out through the door (for a moment after an order). */
+   readonly leavingCustomer?: { readonly key: string; readonly id: CustomerId } | null;
+   readonly willaExpression: Expression;
++  /** Willa's body motion (default: follows her expression); 'pay' is her wand gesture. */
++  readonly willaMotion?: Motion;
++  /** Willa steps out of her spot (the lesson's knowledge cards show her behind a card). */
++  readonly willaHidden?: boolean;
+   /** Willa behind the counter's centre (intro) or at her usual spot beside it. */
+   readonly willaSpot?: 'center' | 'side';
+   /** Willa looks at the player, or turns to the customer (while they order, drink and react). */
+@@ -144,9 +148,9 @@ export function CafeWorld(props: Props) {
+             id="willa"
+             metre={METRE}
+             expression={props.willaExpression}
+-            motion={props.willaExpression === 'happy' ? 'bounce' : 'idle'}
++            motion={props.willaMotion ?? (props.willaExpression === 'happy' ? 'bounce' : 'idle')}
+             facing={props.willaFacing ?? 'viewer'}
+-            className={`willa${props.willaSpot === 'center' ? ' is-center' : ''}`}
++            className={`willa${props.willaSpot === 'center' ? ' is-center' : ''}${props.willaHidden ? ' is-away' : ''}`}
+             label="Willa Wisteria, the café witch"
+           />
+           {props.leavingCustomer && (
+diff --git a/src/styles/screens.css b/src/styles/screens.css
+index e5ac3b2..1e2a8c5 100644
+--- a/src/styles/screens.css
++++ b/src/styles/screens.css
+@@ -609,3 +609,6 @@
+ }
+ .devjump__menu .devjump__ending { grid-column: 1 / -1; text-align: center; }
+ 
++/* Lesson states (S3…S53) in the dev jump: a compact grid of ids. */
++.devjump__grid { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
++.devjump .devjump__grid button { min-width: 0; min-height: 40px; padding: 0 2px; text-align: center; font-size: 0.78rem; }
+diff --git a/tests/e2e/journey.spec.ts b/tests/e2e/journey.spec.ts
+index acc93f0..7723a5a 100644
+--- a/tests/e2e/journey.spec.ts
++++ b/tests/e2e/journey.spec.ts
+@@ -34,6 +34,7 @@ async function startGame(page: Page) {
+   await page.goto('/');
+   await tap(page.getByTestId('start'));
+   await tap(page.getByTestId('skip-intro'));
++  await tap(page.getByTestId('skip-lesson'));
+   await tap(page.getByTestId('skip-tutorial'));
+   await expect(page.getByTestId('cafe')).toBeVisible();
+ }
+diff --git a/tests/unit/contrast.test.ts b/tests/unit/contrast.test.ts
+index c82d078..f940a50 100644
+--- a/tests/unit/contrast.test.ts
++++ b/tests/unit/contrast.test.ts
+@@ -51,6 +51,21 @@ const PAIRS: ReadonlyArray<readonly [string, string, string, number]> = [
+   ['rose button label (worst case)', '#1d1531', '#f74053', 4.5],
+   ['parchment button label', '#1d1531', '#f0cfab', 4.5],
+   ['plum button label', '#fffaf0', '#8b52a3', 4.5],
++  // Workshop lesson (src/styles/lesson.css).
++  ['lesson keypad key / answer card / fraction plate', '#221c33', '#eedcb7', 4.5],
++  ['lesson answer box', '#221c33', '#fffdf7', 4.5],
++  ['lesson keypad Check (gold, darkest face)', '#3a1f03', '#e2a53b', 4.5],
++  ['lesson level stepper / Next (plum, lightest face)', '#fffaf0', '#8b52a3', 4.5],
++  ['lesson number rune (large text, lightest face)', '#fffdf7', '#3f8f88', 3],
++  ['lesson feedback: correct', '#23664a', '#dcf1e2', 4.5],
++  ['lesson feedback: try again', '#5a3f8a', '#ece5fa', 4.5],
++  ['lesson target tag', '#221c33', '#fff3c4', 4.5],
++  ['lesson word tag / chapter name on dark plate', '#f6ebd8', '#1f1734', 4.5],
++  ['lesson factor label on dark panel', '#f0d79c', '#1f1734', 4.5],
++  ['lesson plaque text on painted wood (lightest)', '#fffdf7', '#9f633f', 4.5],
++  ['lesson chapter / order text on painted scroll (darkest)', '#3a2760', '#e3c39a', 4.5],
++  ['lesson chapter number on painted scroll (darkest)', '#6b4d12', '#e3c39a', 4.5],
++  ['lesson highlighted number', '#3b1f6e', '#ffd66b', 4.5],
+ ];
+ 
+ describe('colour contrast (WCAG AA)', () => {
+diff --git a/tests/unit/reducer.test.ts b/tests/unit/reducer.test.ts
+index f324620..e6038b3 100644
+--- a/tests/unit/reducer.test.ts
++++ b/tests/unit/reducer.test.ts
+@@ -17,11 +17,13 @@ const run = (state: GameState, ...actions: GameAction[]) => actions.reduce(gameR
+ /** Fire the pending phase timer (what the PhaseDirector does after the delay). */
+ const tick = (state: GameState) => gameReducer(state, { type: 'PHASE_TIMER_DONE', token: state.phaseToken });
+ 
+-/** New game → skip intro → skip tutorial → first order's input phase. */
++/** New game → skip intro → finish (or skip) the lesson → skip tutorial → first order's input phase. */
+ function startAtFirstOrder(): GameState {
+   let state = run(createInitialState(), { type: 'NEW_GAME' });
+   expect(state.phase).toBe('intro');
+   state = run(state, { type: 'INTRO_FINISHED' });
++  expect(state.phase).toBe('lesson');
++  state = run(state, { type: 'LESSON_FINISHED' });
+   expect(state.phase).toBe('tutorial');
+   state = run(state, { type: 'TUTORIAL_FINISHED' });
+   expect(state.phase).toBe('orderDialogue');
+@@ -50,7 +52,7 @@ function serve(state: GameState): GameState {
+ }
+ 
+ describe('flow', () => {
+-  it('starts on the title screen and plays intro → tutorial → first order', () => {
++  it('starts on the title screen and plays intro → lesson → tutorial → first order', () => {
+     expect(createInitialState().phase).toBe('title');
+     const state = startAtFirstOrder();
+     expect(state.orderIndex).toBe(0);
+diff --git a/tests/unit/save.test.ts b/tests/unit/save.test.ts
+index febaf12..3fa473a 100644
+--- a/tests/unit/save.test.ts
++++ b/tests/unit/save.test.ts
+@@ -20,7 +20,7 @@ const run = (state: GameState, ...actions: GameAction[]) => actions.reduce(gameR
+ const tick = (state: GameState) => gameReducer(state, { type: 'PHASE_TIMER_DONE', token: state.phaseToken });
+ 
+ function playedToReward(): GameState {
+-  let state = run(createInitialState(), { type: 'NEW_GAME' }, { type: 'INTRO_FINISHED' }, { type: 'TUTORIAL_FINISHED' });
++  let state = run(createInitialState(), { type: 'NEW_GAME' }, { type: 'INTRO_FINISHED' }, { type: 'LESSON_FINISHED' }, { type: 'TUTORIAL_FINISHED' });
+   state = tick(state);
+   state = tick(run(state, { type: 'SELECT_MODE', mode: 'add' }, { type: 'APPLY_PORTION', cardId: 'o1-c4' }));
+   state = tick(run(state, { type: 'APPLY_PORTION', cardId: 'o1-c1' }));
+@@ -52,7 +52,7 @@ describe('save round trip', () => {
+   });
+ 
+   it('keeps the in-progress attempt (history and mode) and resumes at input', () => {
+-    let state = run(createInitialState(), { type: 'NEW_GAME' }, { type: 'INTRO_FINISHED' }, { type: 'TUTORIAL_FINISHED' });
++    let state = run(createInitialState(), { type: 'NEW_GAME' }, { type: 'INTRO_FINISHED' }, { type: 'LESSON_FINISHED' }, { type: 'TUTORIAL_FINISHED' });
+     state = tick(state);
+     state = tick(run(state, { type: 'SELECT_MODE', mode: 'add' }, { type: 'APPLY_PORTION', cardId: 'o1-c2' }));
+     const restored = stateFromSave(parseSave(JSON.parse(JSON.stringify(toSaveData(state))))!);
+@@ -62,7 +62,7 @@ describe('save round trip', () => {
+   });
+ 
+   it('stores a reset attempt while a wrong serve is being shown', () => {
+-    let state = run(createInitialState(), { type: 'NEW_GAME' }, { type: 'INTRO_FINISHED' }, { type: 'TUTORIAL_FINISHED' });
++    let state = run(createInitialState(), { type: 'NEW_GAME' }, { type: 'INTRO_FINISHED' }, { type: 'LESSON_FINISHED' }, { type: 'TUTORIAL_FINISHED' });
+     state = tick(state);
+     state = tick(run(state, { type: 'SELECT_MODE', mode: 'add' }, { type: 'APPLY_PORTION', cardId: 'o1-c4' }));
+     state = tick(run(state, { type: 'SERVE' }));
