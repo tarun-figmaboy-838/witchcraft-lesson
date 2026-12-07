@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+// Silent: the fixtures mute the speakers (tests never make a sound).
+import { expect, test } from './fixtures';
 import type { Page } from '@playwright/test';
 import { LESSON_LINES } from '../../src/content/lesson';
 import { LESSON_STEPS } from '../../src/content/lessonSteps';
@@ -13,7 +14,15 @@ import type { Question } from '../../src/lesson/types';
 const FAST = '/?dev=1&lessonSpeed=40';
 const line = (id: string) => (LESSON_LINES as Record<string, string>)[id]!;
 
-test.skip(({ isMobile }) => isMobile, 'Phones held upright get the rotate notice (own test below).');
+const UPRIGHT = 'phone held upright';
+
+// By orientation, not device: a screen held upright gets the rotate notice (its own test, below);
+// every landscape screen (laptop, the iPad, a phone on its side) gets the lesson.
+test.beforeEach(({ viewport }, testInfo) => {
+  const upright = Boolean(viewport && viewport.height > viewport.width);
+  const forUpright = testInfo.titlePath.includes(UPRIGHT);
+  test.skip(upright !== forUpright, forUpright ? 'screens held upright only' : 'a screen held upright gets the rotate notice instead');
+});
 
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -257,8 +266,7 @@ test('the lesson cannot be skipped from its top bar; mute and replay are real bu
   expect(await page.getByTestId('lesson-replay').evaluate((el) => el.tagName)).toBe('BUTTON');
 });
 
-test.describe('phone held upright', () => {
-  test.skip(({ isMobile }) => !isMobile, 'portrait phones only');
+test.describe(UPRIGHT, () => {
   test('shows the rotate notice with a way on to the game', async ({ page }) => {
     await page.goto('/');
     await page.getByTestId('start').click();

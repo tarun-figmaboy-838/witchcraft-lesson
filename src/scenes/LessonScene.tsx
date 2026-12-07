@@ -19,7 +19,7 @@ import { SpeechBubble } from '../components/GameUi';
 import { Icon } from '../components/Icon';
 import { magicBurst, sparkleBurst } from '../components/MagicFx';
 import type { Expression, Motion } from '../components/CharacterSprite';
-import { LESSON_CHAPTERS, LESSON_LABELS, lessonLine } from '../content/lesson';
+import { LESSON_LABELS, LESSON_TERMS, lessonLine } from '../content/lesson';
 import { LESSON_STEPS, RECALL_CARDS } from '../content/lessonSteps';
 import { useGame } from '../game/GameContext';
 import type { CustomerId } from '../game/types';
@@ -34,11 +34,12 @@ import { SwipeSort } from '../lesson/ui/SwipeSort';
 import type { EntryView } from '../lesson/ui/FracPlate';
 import { Keypad } from '../lesson/ui/Keypad';
 import { LessonHud } from '../lesson/ui/LessonHud';
-import { MagicStream } from '../lesson/ui/MagicStream';
-import type { StreamSpec } from '../lesson/ui/MagicStream';
+import { JugPour } from '../lesson/ui/JugPour';
+import type { PourSpec } from '../lesson/ui/JugPour';
 import { RECALL_FLY_MS, RecallDeck } from '../lesson/ui/RecallDeck';
 import type { RecallView } from '../lesson/ui/RecallDeck';
 import { Vessel, lineY } from '../lesson/ui/Vessel';
+import { useBalancedLayout } from '../lesson/ui/useBalancedLayout';
 import { BigFracWidget, BottleWidget, LinkLine, OpWidget, OrderTag, ScoopWidget, TitlePlaque } from '../lesson/ui/Widgets';
 import { CafeWorld } from './world/CafeWorld';
 import '../styles/lesson.css';
@@ -159,16 +160,16 @@ export default function LessonScene() {
   const [pickValue, setPickValue] = useState<number | null>(null);
   const [willa, setWilla] = useState<{ readonly expression: Expression; readonly motion?: Motion }>({ expression: 'idle' });
   const [willaAway, setWillaAway] = useState(false);
-  const [stream, setStream] = useState<StreamSpec | null>(null);
+  const [stream, setStream] = useState<PourSpec | null>(null);
   const [levelMs, setLevelMs] = useState(900);
   const [feedback, setFeedback] = useState<{ readonly kind: 'ok' | 'partial' | 'retry'; readonly seq: number } | null>(null);
   const [leaving, setLeaving] = useState<Leaving>(NO_LEAVING);
-  const [chapterBanner, setChapterBanner] = useState<number | null>(null);
   const [recall, setRecall] = useState<RecallView | null>(null);
   const collectResolve = useRef<(() => void) | null>(null);
   const [leaver, setLeaver] = useState<{ readonly key: string; readonly id: CustomerId } | null>(null);
   const worldRef = useRef<HTMLDivElement | null>(null);
-  const lastChapter = useRef<number | null>(null);
+  // The maths and the controls, centred on the stage as one group.
+  useBalancedLayout(worldRef);
 
   const setScene = useCallback((next: Scene) => {
     sceneRef.current = next;
@@ -312,10 +313,13 @@ export default function LessonScene() {
           audio.play(name);
         },
         willa: (expression, motion) => setWilla({ expression, motion }),
-        stream: (from, to, color, ms) => {
-          const real = live.current.reducedMotion ? Math.round(ms * 0.35) : ms;
+        stream: (from, to, color, ms, units) => {
+          const reduced = live.current.reducedMotion;
+          const real = reduced ? Math.round(ms * 0.35) : ms;
           setLevelMs(real);
-          setStream({ seq: performance.now(), from, to, color, ms: real + TIMING.streamLead });
+          // Reduced motion: the levels just change (no flying jug).
+          if (reduced) return;
+          setStream({ seq: performance.now(), from, to, color, units, lift: TIMING.pourLift / SPEED, flow: real / SPEED, back: TIMING.pourReturn / SPEED });
         },
         feedback: (kind) => {
           if (kind === 'neutral') {
@@ -403,14 +407,7 @@ export default function LessonScene() {
 
     const kit = makeKit(signal);
     const run = async () => {
-      const newChapter = lastChapter.current !== null && lastChapter.current !== s.chapter;
-      lastChapter.current = s.chapter;
-      if (newChapter) {
-        setChapterBanner(s.chapter);
-        audio.play('twinkle');
-        await clock.wait(1500, signal);
-        setChapterBanner(null);
-      }
+      // No chapter pop-up between chapters: each state simply opens on its scene.
       await kit.anim(TIMING.enter);
       await playBeats(kit, s.beats);
       const then = s.then ?? 'next';
@@ -597,7 +594,6 @@ export default function LessonScene() {
   const canReplay = line !== null && (inputOn || action !== null || recall?.phase === 'ready');
   const voiceOnNow = sound && voice && SPEED === 1;
   const showBubble = line !== null && !(captions === false && sound && voice);
-  const chapterName = LESSON_CHAPTERS[(chapterBanner ?? step.chapter) - 1] ?? '';
 
   // The level / denominator link line between vessels (S9, S38, S41).
   const [linkRect, setLinkRect] = useState<{ left: number; width: number; top: number } | null>(null);
@@ -677,7 +673,6 @@ export default function LessonScene() {
     'lesson',
     customerSide ? 'has-customer' : '',
     scene.dim || recallActive ? 'is-dim' : '',
-    chapterBanner !== null ? 'is-chapter' : '',
     scene.board ? 'has-board' : '',
     scene.title ? 'has-title' : '',
     scene.sort ? 'is-swipe' : '',
@@ -691,7 +686,7 @@ export default function LessonScene() {
 
   return (
     <div className={rootClass} data-testid="lesson" data-step={step.id} data-chapter={step.chapter}>
-      <main className="stage lesson__stage" aria-label={`Willa’s workshop: ${step.title}`}>
+      <main className="stage lesson__stage" aria-label="Willa’s workshop: a fractions lesson">
         <CafeWorld
           customer={scene.customer?.id ?? null}
           customerKey={`lesson-${scene.customer?.id ?? 'none'}`}
@@ -721,7 +716,7 @@ export default function LessonScene() {
               narration={
                 showBubble && line ? (
                   // Willa's words in the narration box (top bar), one sentence at a time, word by word with her voice.
-                  <SpeechBubble key={`${line.id}-${line.seq}`} speaker="Willa" speakerId="willa" tone={line.tone} className="bubble--narr" revealSeconds={lineSeconds(line.id, line.text, voiceOnNow)} voiceId={line.id}>
+                  <SpeechBubble key={`${line.id}-${line.seq}`} speaker="Willa" speakerId="willa" tone={line.tone} className="bubble--narr" revealSeconds={lineSeconds(line.id, line.text, voiceOnNow)} voiceId={line.id} terms={LESSON_TERMS}>
                     {line.text}
                   </SpeechBubble>
                 ) : null
@@ -765,7 +760,7 @@ export default function LessonScene() {
             </div>
 
             <LinkLine rect={leaving.parts.has('link') ? null : linkRect} />
-            <MagicStream spec={stream} worldRef={worldRef} />
+            <JugPour spec={stream} />
 
             {recall && <RecallDeck cards={RECALL_CARDS} view={recall} onCollect={collect} total={RECALL_CARDS.length} reduced={reducedMotion} />}
 
@@ -808,12 +803,6 @@ export default function LessonScene() {
               )}
             </div>
 
-            {chapterBanner !== null && (
-              <div className="lchapter" role="status" data-testid="lesson-chapter-banner">
-                <span className="lchapter__num">Chapter {chapterBanner}</span>
-                <span className="lchapter__name">{chapterName}</span>
-              </div>
-            )}
 
           </div>
         </CafeWorld>

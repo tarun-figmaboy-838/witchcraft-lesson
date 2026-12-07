@@ -82,6 +82,8 @@
 
 /* ---------------------------------------------------------------- HUD */
 .lhud {
+  --hud-btn: max(44px, 6.4cqh);
+  --hud-gap: max(6px, 1.1cqh);
   position: absolute;
   left: 1.4%;
   right: 1.4%;
@@ -95,12 +97,12 @@
 .lhud__left {
   display: flex;
   align-items: center;
-  gap: max(6px, 1.1cqh);
+  gap: var(--hud-gap);
   min-width: 0;
 }
 .lhud__btn {
-  width: max(44px, 6.4cqh);
-  height: max(44px, 6.4cqh);
+  width: var(--hud-btn);
+  height: var(--hud-btn);
 }
 .lhud__btn:focus-visible {
   outline: none;
@@ -112,14 +114,18 @@
 }
 
 /* ---------------------------------------------------------------- narration box */
-/* Willa's words, in the top bar between its buttons: never over a control, the maths or a face.
+/* Willa's words, in the middle of the top bar: centred on the screen (the same space kept clear on
+   both sides as the three buttons take on the left), never over a control, the maths or a face.
    A parchment plate without a pointer (she is usually not on screen). */
 .lhud {
   align-items: flex-start;
 }
 .lhud__narr {
-  flex: 1 1 auto;
-  min-width: 0;
+  --hud-clear: calc(3 * var(--hud-btn) + 2 * var(--hud-gap) + max(10px, 1.6cqh));
+  position: absolute;
+  top: 0;
+  left: var(--hud-clear);
+  right: var(--hud-clear);
   display: flex;
   justify-content: center;
 }
@@ -138,9 +144,23 @@
   transform-origin: 50% 0;
   animation: lnarr-in 280ms var(--ease-out) both;
 }
+.lesson .lhud .bubble.bubble--narr::before,
 .lesson .lhud .bubble.bubble--narr::after {
   display: none;
 }
+/* Key words (amounts, Add / Remove, the lesson's fraction words: LESSON_TERMS) on a soft marker of
+   their own colour, so the idea being taught stands out at a glance — not only a shade bolder. */
+.lesson .lhud .bubble--narr .kw {
+  padding: 0 0.18em;
+  margin: 0 0.02em;
+  border-radius: 0.32em;
+}
+.lesson .lhud .bubble--narr .kw--frac { background: #ebe0ff; color: #4a1d96; }
+.lesson .lhud .bubble--narr .kw--idea { background: #ffe2a0; color: #6b3300; }
+.lesson .lhud .bubble--narr .kw--add { background: #d3f3df; color: #0f5c32; }
+.lesson .lhud .bubble--narr .kw--remove { background: #ffd9e0; color: #8f1730; }
+.lesson .lhud .bubble--narr .kw--action { background: #d9e8ff; color: #164c82; }
+.lesson .lhud .bubble--narr .kw--potion { background: #f5daf7; color: #7a2280; }
 @keyframes lnarr-in {
   from {
     opacity: 0;
@@ -157,15 +177,24 @@
   bottom: 25.5%;
   z-index: 8;
 }
-.lesson.is-chapter .lmath,
-.lesson.is-chapter .ltitle-wrap,
-.lesson.is-chapter .lorder-wrap {
-  opacity: 0;
-}
 .lmath,
 .ltitle-wrap,
 .lorder-wrap {
   transition: opacity 450ms ease;
+}
+/* Balanced layout (useBalancedLayout): the maths and the control column move together towards the
+   middle of the stage when there is room, a set gap apart. */
+.lmath,
+.lcontrols,
+.lesson:not(.has-board) .ltitle-wrap {
+  transition: opacity 450ms ease, translate 520ms var(--ease-out);
+}
+.lmath,
+.lesson:not(.has-board) .ltitle-wrap {
+  translate: var(--mx, 0px) 0;
+}
+.lcontrols {
+  translate: var(--cx, 0px) 0;
 }
 .lrow {
   position: absolute;
@@ -179,14 +208,18 @@
 }
 .lmath.has-side .lrow {
   right: 46%;
+  /* The vessels and the answer cards / factor panel face each other across the middle gap (the
+     balanced layout then centres the pair on the stage). */
+  justify-content: flex-end;
 }
 .lmath__side {
   position: absolute;
-  left: 52%;
+  /* Just past the row's right edge (54 %), with a clear gap: the jug's wall never slides under the panel. */
+  left: calc(54% + max(14px, 2.6cqh));
   right: 0;
   bottom: 0;
   display: flex;
-  justify-content: center;
+  justify-content: flex-start;
   align-items: flex-end;
 }
 .lmath.has-factors .lmath__side {
@@ -231,12 +264,10 @@
   transform: translateY(1.6cqh) scale(0.97);
   pointer-events: none;
 }
+/* The jug or bottle that is pouring is lifted over everything else in the row (JugPour). */
 .lw.is-pouring {
-  transform: rotate(7deg);
-  transform-origin: 50% 100%;
-}
-.lw--bottle.is-pouring {
-  transform: translate(2cqh, -4cqh) rotate(32deg);
+  position: relative;
+  z-index: 20;
 }
 @keyframes lw-in {
   from {
@@ -273,42 +304,46 @@
 .lv__glass-box {
   position: relative;
   height: var(--lv-h);
-  aspect-ratio: 502 / 1190;
+  aspect-ratio: 520 / 1167;
   outline: none;
   border-radius: 2cqh;
 }
 .lv__glass-box:focus-visible {
   box-shadow: var(--focus-ring);
 }
-/* The flat 2D vessel is drawn BEHIND the potion: its pale inside is the empty part, the potion and
-   the partition lines sit on top of it, inside the walls. */
+/* The game's clear glass jug (ui/jug-glass) is drawn IN FRONT of the potion, as in the café: the
+   room shows through its empty part, its painted shine lies over what it holds. The part lines,
+   cues and tags sit on top of it. */
 .lv__glass {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+  object-fit: fill;
   pointer-events: none;
-  z-index: 0;
+  z-index: 2;
 }
 .lv__glass--missing {
   border: 3px solid rgba(255, 255, 255, 0.6);
   border-radius: 10% 10% 30% 30%;
 }
-/* The calibrated vessel (Vessel.tsx): exactly its inside — under the lip (3.4 %) down to the flat
-   floor (4.5 % from the bottom), between the walls (8.7 % each side). One whole fills it. */
+/* The calibrated cup (Vessel.tsx, same box as the café jug): from the one-whole line (13 %) down
+   to the bowl's front lip (7 % from the bottom), between the glass walls. No z-index here, so the
+   potion (1), the glass (2) and the marks and cues (3+) stack in one order. */
 .lv__liquid-box {
   position: absolute;
-  top: 3.4%;
-  bottom: 4.5%;
-  left: 8.7%;
-  right: 8.7%;
-  z-index: 1;
+  top: 13%;
+  bottom: 7%;
+  left: 8.5%;
+  right: 6.5%;
 }
+/* Its curved bottom follows the glass floor, so the potion always meets the glass. */
 .lv__liquid {
   position: absolute;
   inset: 0;
+  z-index: 1;
   overflow: hidden;
-  border-radius: 0 0 0.6cqh 0.6cqh;
+  border-radius: 0 0 50% 50% / 0 0 8% 8%;
 }
 .lv__window {
   position: absolute;
@@ -348,19 +383,51 @@
   mix-blend-mode: soft-light;
   opacity: 0.3;
 }
-/* The glass's own painted shine (ui/lesson-tube-shine), drawn over the potion and under the lines:
-   the glass is in front of what it holds. Same box as the painting (the liquid box reaches out to
-   the glass box: 3.4 / 92.1, 4.5 / 92.1 and 8.7 / 82.6 of its size). */
-.lv__shine {
+/* Round, like the café's potion: darker at both walls, a soft band of light down the left. */
+.lv__liquid-inner::after {
+  content: '';
   position: absolute;
-  top: -3.692%;
-  bottom: -4.886%;
-  left: -10.533%;
-  right: -10.533%;
-  z-index: 2;
-  background: var(--img-lesson-tube-shine) center / 100% 100% no-repeat;
-  mix-blend-mode: screen;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(14, 8, 30, 0.38) 0%, rgba(14, 8, 30, 0) 16%, rgba(255, 255, 255, 0.2) 27%, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, 0) 72%, rgba(255, 255, 255, 0.06) 84%, rgba(14, 8, 30, 0.36) 100%);
   pointer-events: none;
+}
+/* Glitter like the game's potions (fx/glitter, a seamless painted tile, screen-blended): each layer
+   is a few tiles taller than the potion and slides up by exactly that many tiles, so the loop has
+   no seam; it moves by transform, and twinkles by opacity. */
+.lv__glitter {
+  --gs: max(26cqh, 120px);
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: calc(100% + 4 * var(--gs));
+  background: var(--img-glitter) 0 0 / var(--gs) var(--gs) repeat;
+  mix-blend-mode: screen;
+  opacity: 0.95;
+  pointer-events: none;
+  animation:
+    lv-glitter-rise 18s linear infinite,
+    lv-glitter-twinkle 2.6s ease-in-out infinite alternate;
+}
+.lv__glitter--fine {
+  --gs: max(15cqh, 72px);
+  background-position: 37% 61%;
+  opacity: 0.7;
+  animation-duration: 26s, 3.4s;
+  animation-direction: normal, alternate-reverse;
+}
+.lv--xs .lv__glitter {
+  --gs: max(14cqh, 64px);
+}
+@keyframes lv-glitter-rise {
+  to {
+    transform: translateY(calc(-4 * var(--gs)));
+  }
+}
+@keyframes lv-glitter-twinkle {
+  from {
+    opacity: 0.55;
+  }
 }
 .lv__surface {
   position: absolute;
@@ -376,7 +443,8 @@
   opacity: 0;
 }
 
-/* Equal-part marks and the cues drawn on them. */
+/* Equal-part marks and the cues drawn on them. The marks are inside the glass (under its shine);
+   the cues are drawn over it. */
 .lv__marks,
 .lv__cells,
 .lv__counts {
@@ -385,6 +453,9 @@
   pointer-events: none;
   z-index: 3;
 }
+.lv__marks {
+  z-index: 1;
+}
 .lv__mark {
   position: absolute;
   left: 0;
@@ -392,6 +463,9 @@
   bottom: calc(var(--y) * 100%);
   height: 0;
   border-top: max(2px, 0.36cqh) solid #3b1d5e;
+  /* A thin light edge keeps the line readable through the clear glass, over the dark room as well
+     as over the potion. */
+  box-shadow: 0 0 0 max(1px, 0.12cqh) rgba(255, 246, 222, 0.6);
   /* Centred on its level (the border would otherwise sit wholly above it), so a filled part's
      potion meets its line with no pale seam. */
   translate: 0 50%;
@@ -400,9 +474,9 @@
 .lv--xs .lv__mark {
   border-top-width: 1px;
 }
-/* The 1-whole line is the vessel's own top edge: no extra line under the lip. */
+/* The one-whole line, below the jug's spout: a little heavier, like the café's "1 cup" mark. */
 .lv__mark--whole {
-  opacity: 0;
+  border-top-width: max(3px, 0.5cqh);
 }
 .lv__mark--enter {
   animation: lmark-in 380ms var(--ease-out) both;
@@ -488,16 +562,16 @@
 .lv__target-tag {
   position: absolute;
   left: calc(100% + 1cqh);
-  /* On the target line: the tag lives in the glass box, whose inside runs from 4.5 % (floor) over
-     92.1 % of its height (.lv__liquid-box). */
-  bottom: calc(4.5% + var(--y) * 92.1%);
+  /* On the target line: the tag lives in the glass box, whose cup runs from 7 % (the bowl's lip)
+     over 80 % of its height (.lv__liquid-box). */
+  bottom: calc(7% + var(--y) * 80%);
   translate: 0 50%;
   padding: 0.5cqh 1.1cqh;
   border-radius: 1cqh;
   background: #fff3c4;
   border: 2px solid #8a6a2c;
   color: var(--c-ink);
-  font: 800 max(12px, 1.9cqh) / 1.1 var(--font-ui);
+  font: 800 max(13px, 2.4cqh) / 1.1 var(--font-ui);
   white-space: nowrap;
   z-index: 5;
 }
@@ -518,8 +592,9 @@
   height: calc(var(--y1) * 100%);
   background: rgba(255, 214, 107, 0.32);
   border-top: max(2.5px, 0.5cqh) solid #ffd66b;
-  border-radius: 0 0 0.6cqh 0.6cqh;
-  z-index: 2;
+  /* The bowl's curve (the liquid's 50 % / 8 % of an 80 %-high cup). */
+  border-radius: 0 0 50% 50% / 0 0 calc(var(--lv-h) * 0.064) calc(var(--lv-h) * 0.064);
+  z-index: 3;
 }
 .lv__whole {
   position: absolute;
@@ -629,11 +704,11 @@
   z-index: 7;
 }
 .lv__tag {
-  padding: 0.35cqh 1.1cqh;
+  padding: 0.45cqh 1.4cqh;
   border-radius: 999px;
-  background: rgba(23, 20, 42, 0.82);
+  background: rgba(23, 20, 42, 0.86);
   color: #f6ebd8;
-  font: 800 max(11px, 1.75cqh) / 1.1 var(--font-ui);
+  font: 800 max(13px, 2.3cqh) / 1.1 var(--font-ui);
   white-space: nowrap;
 }
 
@@ -727,7 +802,7 @@
   border-radius: 999px;
   background: #3b1f6e;
   color: #fff3c4;
-  font: 800 max(13px, 2.4cqh) / 1 var(--font-ui);
+  font: 800 max(14px, 2.8cqh) / 1 var(--font-ui);
   white-space: nowrap;
   animation: lpop-in 350ms var(--ease-out) both;
 }
@@ -817,6 +892,13 @@
   border-image: var(--img-board) 62 fill / 2.6cqh stretch;
   color: var(--c-ink);
   font: 400 max(18px, 4.2cqh) / 1 var(--font-game);
+}
+.lboard {
+  transition: opacity 380ms ease, transform 460ms var(--ease-out);
+}
+.lboard.is-empty {
+  opacity: 0;
+  transform: scale(0.94);
 }
 .lesson.is-board-only .lboard {
   font-size: max(24px, 6.4cqh);
@@ -925,10 +1007,16 @@
 
 /* ---------------------------------------------------------------- other counter pieces */
 .lop {
-  display: block;
-  font: 400 max(26px, 7cqh) / 1 var(--font-game);
+  display: grid;
+  place-items: center;
+  width: max(40px, 7.4cqh);
+  height: max(40px, 7.4cqh);
+  border-radius: 50%;
+  background: rgba(29, 21, 49, 0.86);
+  box-shadow: 0 0 0 max(2px, 0.3cqh) rgba(240, 215, 156, 0.85), 0 0.5cqh 1.2cqh rgba(10, 6, 22, 0.5);
+  font: 400 max(24px, 5.4cqh) / 1 var(--font-game);
   color: #fff3c4;
-  text-shadow: 0 0.3cqh 0 #3b1f6e, 0 0 1.4cqh rgba(255, 214, 107, 0.6);
+  text-shadow: 0 0.25cqh 0 #3b1f6e;
   transition: opacity 400ms ease, transform 400ms var(--ease-spring);
 }
 .lop--arrow {
@@ -1048,59 +1136,65 @@
   transform-origin: 0 50%;
 }
 
-/* The pour stream. */
-.lstream {
+/* The pour (JugPour): the stream and splash use the café pour's look (.pourfx__arc, .pourfx__splash). */
+.lpour {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  pointer-events: none;
+}
+/* While a jug tips, its potion is the level "sea" in the whole glass (up to the rim), not the
+   upright layers. Same inside as .lv__liquid-box, from the rim (3 %) down to the floor lip (93 %). */
+.lv__sea-clip {
+  position: absolute;
+  top: 3%;
+  bottom: 7%;
+  left: 8.5%;
+  right: 6.5%;
+  z-index: 1;
+  overflow: hidden;
+  border-radius: 0 0 50% 50% / 0 0 7.1% 7.1%;
+  display: none;
+}
+.lv[data-tipping] .lv__sea-clip {
+  display: block;
+}
+/* The etched part lines tilt with the glass, over the potion as when it stands. */
+.lv[data-tipping] .lv__liquid {
+  opacity: 0;
+}
+.lv[data-tipping] .lv__marks {
+  z-index: 2;
+}
+.lv__sea {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 50% 0;
+  background: var(--img-glitter) 0 0 / max(15cqh, 72px) repeat, var(--sea, #f79a4b);
+  background-blend-mode: screen, normal;
+}
+.lv__sea-clip::after {
+  content: '';
   position: absolute;
   inset: 0;
-  z-index: 12;
-  pointer-events: none;
-  animation: lstream var(--stream-ms, 1200ms) ease both;
+  background: linear-gradient(90deg, rgba(14, 8, 30, 0.38) 0%, rgba(14, 8, 30, 0) 16%, rgba(255, 255, 255, 0.2) 27%, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, 0) 72%, rgba(255, 255, 255, 0.06) 84%, rgba(14, 8, 30, 0.36) 100%);
 }
-@keyframes lstream {
-  0% { opacity: 0; }
-  15% { opacity: 1; }
-  82% { opacity: 1; }
-  100% { opacity: 0; }
+/* The potion bottle tipping: its potion stays level, turning about the round body's centre. */
+.pbottle[data-tipping] .pbottle__potion {
+  left: -100%;
+  right: auto;
+  width: 300%;
+  bottom: auto;
+  height: 300%;
 }
-.lstream__svg {
-  position: absolute;
-  left: 0;
-  top: 0;
-  overflow: visible;
+.pbottle[data-tipping] .pbottle__cork {
+  opacity: 0;
+  transform: translate(40%, -70%) rotate(50deg);
+  transition: opacity 260ms ease, transform 320ms var(--ease-out);
 }
-.lstream__glow {
-  fill: none;
-  stroke: var(--stream);
-  stroke-width: 2cqh;
-  stroke-linecap: round;
-  opacity: 0.3;
-}
-.lstream__core {
-  fill: none;
-  stroke: var(--stream);
-  stroke-width: 0.8cqh;
-  stroke-linecap: round;
-}
-.lstream__drop {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 1.3cqh;
-  height: 1.3cqh;
-  margin: -0.65cqh 0 0 -0.65cqh;
-  border-radius: 50%;
-  background: #fffdf7;
-  box-shadow: 0 0 1cqh var(--stream);
-  offset-rotate: 0deg;
-  animation: ldrop 760ms linear infinite both;
-}
-.lstream__drop.is-small {
-  width: 0.8cqh;
-  height: 0.8cqh;
-}
-@keyframes ldrop {
-  from { offset-distance: 0%; }
-  to { offset-distance: 100%; }
+.lpour .pourfx__splash {
+  height: 0;
 }
 
 /* ---------------------------------------------------------------- controls */
@@ -1270,7 +1364,9 @@
   gap: max(8px, 1.6cqh);
 }
 .lchoice.btn {
-  min-width: max(150px, 24cqh);
+  min-width: max(170px, 30cqh);
+  min-height: max(52px, 8.4cqh);
+  font-size: max(18px, 3.2cqh);
 }
 .lrune {
   width: max(56px, 10cqh);
@@ -1451,6 +1547,32 @@
 .lswipe__and {
   font: 900 max(14px, 3.4cqh) / 1 var(--font-ui);
   color: #5a3f8a;
+}
+/* On a card each fraction stands under its own small tube (the lesson's calibrated tube), so the
+   parts show: like pairs have the same lines, unlike pairs different ones. */
+.lswipe__part {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--hh) * 0.022);
+}
+.lswipe__tube {
+  display: block;
+}
+.lswipe__tube .lv {
+  --lv-h: calc(var(--hh) * 0.4);
+}
+/* The pair sits on one baseline: the "&" between the two fractions, not between the tubes. */
+.lswipe__pair {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: inherit;
+}
+.lswipe__card .lswipe__pair {
+  gap: calc(var(--hh) * 0.035);
+}
+.lswipe__card .lswipe__pair > .lswipe__and {
+  margin-bottom: calc(var(--hh) * 0.055);
 }
 .lswipe__deck {
   position: relative;
@@ -1684,7 +1806,7 @@
   gap: 1cqh;
 }
 .lfactors__label {
-  font: 800 max(13px, 2.2cqh) / 1 var(--font-ui);
+  font: 800 max(13px, 2.5cqh) / 1 var(--font-ui);
   color: #f0d79c;
 }
 .lfactors__row {
@@ -1728,43 +1850,8 @@
 .lfactors__note {
   margin: 0;
   max-width: 30cqw;
-  font: 800 max(13px, 2.2cqh) / 1.25 var(--font-ui);
+  font: 800 max(13px, 2.5cqh) / 1.25 var(--font-ui);
   color: #fff3c4;
-}
-
-/* ---------------------------------------------------------------- chapter banner (painted scroll) */
-.lchapter {
-  position: absolute;
-  left: 34%;
-  top: 42%;
-  translate: -50% -50%;
-  z-index: 26;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.8cqh;
-  padding: 3.2cqh 9cqh 3.6cqh;
-  background: var(--img-tag) center / 100% 100% no-repeat;
-  color: var(--c-ink);
-  text-align: center;
-  animation: lchapter 1500ms ease both;
-}
-.lchapter__num {
-  font: 800 max(12px, 2cqh) / 1 var(--font-ui);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #6b4d12;
-}
-.lchapter__name {
-  font: 700 max(18px, 4cqh) / 1.1 var(--font-display);
-  color: #3a2760;
-  white-space: nowrap;
-}
-@keyframes lchapter {
-  0% { opacity: 0; transform: scale(0.85); }
-  18% { opacity: 1; transform: none; }
-  80% { opacity: 1; transform: none; }
-  100% { opacity: 0; transform: translateY(-2cqh); }
 }
 
 /* ---------------------------------------------------------------- S52 knowledge cards */
@@ -2001,17 +2088,9 @@
   animation-duration: 1ms !important;
   animation-iteration-count: 1 !important;
 }
-:root.reduced-motion .lstream__drop {
-  display: none;
-}
 :root.reduced-motion .lesson .lv__window,
 :root.reduced-motion .lesson .lv__liquid-inner {
   transition-duration: var(--lv-ms, 300ms);
-}
-@media (prefers-reduced-motion: reduce) {
-  .lstream__drop {
-    display: none;
-  }
 }
 /* Paused: CSS motion holds still with the clock. */
 :root.game-paused .lesson * {

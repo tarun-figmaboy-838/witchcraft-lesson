@@ -12,6 +12,8 @@ export const NEUTRAL = {
   incomplete: 'ls-inc',
   zero: 'ls-zero',
   equivalent: 'ls-eqv',
+  /** The right amount, not yet in lowest terms (a simplify question). */
+  reducible: 'ls-s50more',
 } as const;
 
 export interface Verdict {
@@ -61,8 +63,9 @@ export function judgeEntry(q: EntryQuestion, nText: string, dText: string): Verd
   const isSpecific = (r: Rule) => typeof r.when === 'object' || r.when === 'equivalent' || r.when === 'reducible';
   const named = q.rules.filter(isSpecific).find((r) => matches(r.when, n, d, q));
   if (named) return { ok: false, counted: true, line: named.line };
-  // The same amount written another way, with no rule of its own: acknowledge it, ask for the form.
-  if (sameValue(given, want)) return { ok: false, counted: true, line: NEUTRAL.equivalent };
+  // The same amount written another way, with no rule of its own: acknowledge it, ask for the form
+  // (in a simplify question: simplify further, not "use the parts shown").
+  if (sameValue(given, want)) return { ok: false, counted: true, line: q.form === 'lowest' && !isLowest(given) ? NEUTRAL.reducible : NEUTRAL.equivalent };
   const general = q.rules.filter((r) => !isSpecific(r));
   return { ok: false, counted: true, line: hintFor(general.length ? general : q.rules, (m) => matches(m, n, d, q)) };
 }

@@ -23,6 +23,9 @@ export const POTION = {
   orange: '#F79A4B',
 } as const;
 
+/** S12's swipe cards: the first fraction's jug is purple, the second's green. */
+export const SORT_TUBE_COLORS = [POTION.purple, POTION.green] as const;
+
 // ---- small builders ---------------------------------------------------------------------------
 
 const L = (n: Part, d: Part, extra: Partial<FracLabel> = {}): FracLabel => ({ n, d, ...extra });
@@ -109,7 +112,7 @@ export const LESSON_STEPS: readonly LessonStep[] = [
   {
     id: 'S6',
     chapter: 1,
-    title: 'Numerator and denominator — 1 then 4, linked to the tube',
+    title: 'Numerator and denominator — 1 then 4, linked to the jug',
     scene: scene({ tube: vessel(4, layer(1, POTION.purple), SIZE('lg')), big: { kind: 'frac', label: L(null, null) } }, ['tube', 'big']),
     beats: [
       say('ls-s6a'),
@@ -236,7 +239,7 @@ export const LESSON_STEPS: readonly LessonStep[] = [
   {
     id: 'S14',
     chapter: 3,
-    title: 'Combine — 3 parts, then 5 parts into an empty 11-part tube',
+    title: 'Combine — 3 parts, then 5 parts into an empty 11-part jug',
     scene: scene({ p: PURPLE_3_11(SIZE('lg')), plus: op('+'), g: GREEN_5_11(SIZE('lg')), arrow: op('→'), r: vessel(11, [], { label: L(null, '11'), ...SIZE('lg') }) }, ['p', 'plus', 'g', 'arrow', 'r']),
     beats: [say('ls-s14'), act(LESSON_LABELS.mix, 'drop'), cast, move('p', 'r', 3), wait(350), move('g', 'r', 5)],
     then: 'auto',
@@ -359,6 +362,7 @@ export const LESSON_STEPS: readonly LessonStep[] = [
           { when: 'numWrong', line: 'ls-s21n' },
           { when: 'denWrong', line: 'ls-s21d' },
           { when: 'bothWrong', line: 'ls-s21b' },
+          { when: 'equivalent', line: 'ls-s40eq' },
         ],
         explicit: 'ls-s21x',
         ok: 'ls-s21ok',
@@ -377,7 +381,7 @@ export const LESSON_STEPS: readonly LessonStep[] = [
   {
     id: 'S22',
     chapter: 4,
-    title: 'Predict — will 5/9 and 8/9 fit in one tube?',
+    title: 'Predict — will 5/9 and 8/9 fit in one jug?',
     scene: scene(
       { a: vessel(9, layer(5, POTION.purple), { label: L('5', '9'), ...SIZE('md') }), plus: op('+'), b: vessel(9, layer(8, POTION.green), { label: L('8', '9'), ...SIZE('md') }), arrow: op('→'), r: vessel(9, [], { label: L(null, '9'), ...SIZE('md') }), r2: vessel(9, [], { label: L(null, '9'), hidden: true, ...SIZE('md') }) },
       ['a', 'plus', 'b', 'arrow', 'r', 'r2'],
@@ -401,7 +405,7 @@ export const LESSON_STEPS: readonly LessonStep[] = [
   {
     id: 'S23',
     chapter: 4,
-    title: 'Beyond one whole — 9/9 fills one tube, 4/9 a second: 13/9',
+    title: 'Beyond one whole — 9/9 fills one jug, 4/9 a second: 13/9',
     scene: scene(
       { a: vessel(9, layer(5, POTION.purple), { label: L('5', '9'), ...SIZE('md') }), plus: op('+'), b: vessel(9, layer(8, POTION.green), { label: L('8', '9'), ...SIZE('md') }), arrow: op('→'), r: vessel(9, [], { label: L(null, '9'), ...SIZE('md') }), r2: vessel(9, [], { label: L(null, '9'), hidden: true, ...SIZE('md') }) },
       ['a', 'plus', 'b', 'arrow', 'r', 'r2'],
@@ -496,7 +500,7 @@ export const LESSON_STEPS: readonly LessonStep[] = [
   {
     id: 'S26',
     chapter: 5,
-    title: 'Remove four parts — into an identical empty tube',
+    title: 'Remove four parts — into an identical empty jug',
     scene: scene({ r: ORANGE_10_11(SIZE('lg')), arrow: op('→'), x: vessel(11, [], { label: L(null, '11'), ...SIZE('lg') }) }, ['r', 'arrow', 'x']),
     beats: [
       say('ls-s26', [cue('4/11', pv('r', { outline: [6, 10], outlineTone: 'remove' }))]),
@@ -557,7 +561,7 @@ export const LESSON_STEPS: readonly LessonStep[] = [
     scene: scene({ r: vessel(11, layer(6, POTION.orange), { label: L('6', '11'), ...SIZE('md') }) }, ['r'], { board: eq([f('10', '11'), o('−'), f('4', '11'), o('='), f('10 − 4', '11'), o('='), f('6', '11', 'result')], 3) }),
     beats: [
       say('ls-s29', [
-        cue('subtracting', { board: { hl: ['0n'] } }),
+        cue('subtract', { board: { hl: ['0n'] } }),
         cue('fractions,', { board: { hl: ['0n', '2n'] } }),
         cue('numerators', { board: { shown: 5, hl: ['0n', '2n', '4n'] } }),
         cue('denominator', { board: { hl: ['0d', '2d', '4d'] } }),
@@ -575,7 +579,7 @@ export const LESSON_STEPS: readonly LessonStep[] = [
         minus: op('−'),
         x: vessel(8, [], { label: L('4', '8'), tag: 'Take away', target: 4, ...SIZE('lg') }),
         arrow: op('→'),
-        r: vessel(8, [], { label: L('?', '8'), tag: 'Remains', pick: true, ...SIZE('lg') }),
+        r: vessel(8, [], { label: L('?', '8'), tag: 'Remaining', pick: true, ...SIZE('lg') }),
       },
       ['s', 'minus', 'x', 'arrow', 'r'],
     ),
@@ -614,6 +618,7 @@ export const LESSON_STEPS: readonly LessonStep[] = [
           { when: 'numWrong', line: 'ls-s31n' },
           { when: 'denWrong', line: 'ls-s31d' },
           { when: 'bothWrong', line: 'ls-s31b' },
+          { when: 'equivalent', line: 'ls-s31eq' },
         ],
         explicit: 'ls-s31x',
         ok: 'ls-s31ok',
@@ -640,11 +645,14 @@ export const LESSON_STEPS: readonly LessonStep[] = [
         fields: ['n'],
         expect: [4, 11],
         form: 'exact',
-        rules: [{ when: 'else', line: 'ls-s32no' }],
+        rules: [
+          { when: { n: 6 }, line: 'ls-s32w6' },
+          { when: 'else', line: 'ls-s32no' },
+        ],
         explicit: 'ls-s32x',
-        assist: pv('s', { count: true }),
+        assist: pv('s', { count: true, outline: [6, 10], outlineTone: 'remove' }),
         ok: 'ls-s32ok',
-        okPatch: { board: eq([f('10', '11'), o('−'), f('4', '11'), o('='), f('6', '11')]), items: { s: { count: false } } },
+        okPatch: { board: eq([f('10', '11'), o('−'), f('4', '11'), o('='), f('6', '11')]), items: { s: { count: false, outline: null } } },
       }),
     ],
     then: 'auto',
@@ -682,11 +690,14 @@ export const LESSON_STEPS: readonly LessonStep[] = [
         fields: ['n'],
         expect: [6, 12],
         form: 'exact',
-        rules: [{ when: 'else', line: 'ls-s34no' }],
+        rules: [
+          { when: { n: 5 }, line: 'ls-s34w5' },
+          { when: 'else', line: 'ls-s34no' },
+        ],
         explicit: 'ls-s32x',
-        assist: pv('s', { count: true }),
+        assist: pv('s', { count: true, outline: [5, 11], outlineTone: 'remove' }),
         ok: 'ls-s34ok',
-        okPatch: { board: eq([f('11', '12'), o('−'), f('6', '12'), o('='), f('5', '12', 'result')]), items: { s: { count: false } } },
+        okPatch: { board: eq([f('11', '12'), o('−'), f('6', '12'), o('='), f('5', '12', 'result')]), items: { s: { count: false, outline: null } } },
         okBeats: [set(pv('x', { hidden: false, tag: 'Removed' }), 500, 'sparkle'), cast, move('s', 'x', 6), set(pvs({ s: { label: L('5', '12', { tone: 'good' }), target: null }, x: { label: L('6', '12') } }), 400)],
       }),
     ],
@@ -741,7 +752,7 @@ export const LESSON_STEPS: readonly LessonStep[] = [
   {
     id: 'S39',
     chapter: 7,
-    title: 'Split each part into three — back to the 4-part tube; twelve parts',
+    title: 'Split each part into three — back to the 4-part jug; twelve parts',
     scene: scene({ one: vessel(4, layer(1, POTION.teal), { label: L('?', '?'), ...SIZE('lg') }) }, ['one']),
     beats: [say('ls-s39'), cast, split('one', 12)],
     then: 'auto',
@@ -820,8 +831,11 @@ export const LESSON_STEPS: readonly LessonStep[] = [
     title: 'Factors of 8 and 10',
     scene: scene({ t: vessel(10, layer(8, POTION.sky), { label: L('8', '10'), ...SIZE('lg') }) }, ['t'], { factors: factorPanel([['Factors of 8', [1, 2, 4, 8], 0], ['Factors of 10', [1, 2, 5, 10], 0]]) }),
     beats: [
-      say('ls-s44a', [cue('eight', { factors: factorPanel([['Factors of 8', [1, 2, 4, 8], 4], ['Factors of 10', [1, 2, 5, 10], 0]]) }), cue('ten.', { factors: factorPanel([['Factors of 8', [1, 2, 4, 8], 4], ['Factors of 10', [1, 2, 5, 10], 4]]) })]),
-      say('ls-s44b', [cue('factor', { factors: factorPanel([['Factors of 8', [1, 2, 4, 8], 4], ['Factors of 10', [1, 2, 5, 10], 4]], [], null, 'A factor divides a number exactly.') })]),
+      say('ls-s44b', [cue('factor', { factors: factorPanel([['Factors of 8', [1, 2, 4, 8], 0], ['Factors of 10', [1, 2, 5, 10], 0]], [], null, 'A factor divides a number exactly.') })]),
+      say('ls-s44a', [
+        cue('eight', { factors: factorPanel([['Factors of 8', [1, 2, 4, 8], 4], ['Factors of 10', [1, 2, 5, 10], 0]], [], null, 'A factor divides a number exactly.') }),
+        cue('ten.', { factors: factorPanel([['Factors of 8', [1, 2, 4, 8], 4], ['Factors of 10', [1, 2, 5, 10], 4]], [], null, 'A factor divides a number exactly.') }),
+      ]),
     ],
   },
   {
@@ -846,6 +860,7 @@ export const LESSON_STEPS: readonly LessonStep[] = [
       split('t', 5),
       set(pv('t', { label: L('4', '5', { tone: 'good' }) }), 400),
       say('ls-s46b', [cue('8/10', { board: { hl: ['0'] } }), cue('4/5.', { board: { hl: ['4'] } })]),
+      say('ls-s46c'),
     ],
   },
   {
@@ -853,7 +868,7 @@ export const LESSON_STEPS: readonly LessonStep[] = [
     chapter: 8,
     title: 'Lowest terms — 4 and 5 share only 1',
     scene: scene({ t: vessel(5, layer(4, POTION.sky), { label: L('4', '5'), ...SIZE('lg') }) }, ['t'], { factors: factorPanel([['Factors of 4', [1, 2, 4], 3], ['Factors of 5', [1, 5], 2]]) }),
-    beats: [say('ls-s47', [cue('common', { factors: factorPanel([['Factors of 4', [1, 2, 4], 3], ['Factors of 5', [1, 5], 2]], [1]) }), cue('one.', { title: 'Lowest terms' })])],
+    beats: [say('ls-s47', [cue('common', { factors: factorPanel([['Factors of 4', [1, 2, 4], 3], ['Factors of 5', [1, 5], 2]], [1]) }), cue('one.', { title: 'Lowest terms' })]), say('ls-s47b')],
   },
   {
     id: 'S48',
@@ -880,7 +895,7 @@ export const LESSON_STEPS: readonly LessonStep[] = [
   {
     id: 'S49',
     chapter: 8,
-    title: 'Simplification — 6/12 ÷ 6 = 1/2, liquid stays halfway',
+    title: 'Simplification — 6/12 = (6 ÷ 6)/(12 ÷ 6) = 1/2, liquid stays halfway',
     scene: scene({ h: vessel(12, layer(6, POTION.pink), { label: L('6', '12'), ...SIZE('md') }) }, ['h'], { board: eq([f('6', '12'), o('='), f('6 ÷ 6', '12 ÷ 6'), o('='), f('1', '2', 'result')], 1) }),
     beats: [
       say('ls-s49a', [cue('Divide', { board: { shown: 3, hl: ['2n', '2d'] } })]),
@@ -941,7 +956,12 @@ export const LESSON_STEPS: readonly LessonStep[] = [
         fields: ['n', 'd'],
         expect: [2, 5],
         form: 'lowest',
-        rules: [{ when: 'else', line: 'ls-s51no2' }],
+        rules: [
+          { when: { is: [4, 10] }, line: 'ls-s50same' },
+          { when: 'reducible', line: 'ls-s50more' },
+          { when: 'else', line: 'ls-s51no2' },
+        ],
+        explicit: 'ls-s51x',
         ok: 'ls-s51ok2',
         okPatch: { board: eq([f('7', '10'), o('−'), f('3', '10'), o('='), f('4', '10'), o('='), f('2', '5', 'result')], 7, { hl: ['6'] }) },
         okBeats: [cast, split('a', 5), set(pv('a', { label: L('2', '5', { tone: 'good' }) }), 300)],
@@ -1013,7 +1033,7 @@ export const RECALL_CARDS: readonly RecallCard[] = [
   {
     id: 'C1',
     title: 'Fractions',
-    rule: 'Top: filled parts. Bottom: all equal parts.',
+    rule: 'Top: filled parts. Bottom: equal parts in one whole.',
     line: 'ls-c1',
     vessels: [mini('v', 4, 1, POTION.purple)],
     equation: eq([f('1', '4')]),
@@ -1049,7 +1069,7 @@ export const RECALL_CARDS: readonly RecallCard[] = [
   {
     id: 'C4',
     title: 'More than one whole',
-    rule: 'Extra potion fills another tube.',
+    rule: 'Extra potion fills another jug.',
     line: 'ls-c4',
     vessels: [mini('a', 9, 9, POTION.green), mini('b', 9, 4, POTION.green)],
     equation: eq([f('13', '9', 'result'), o('='), f('9', '9'), o('+'), f('4', '9')]),
@@ -1087,7 +1107,7 @@ export const RECALL_CARDS: readonly RecallCard[] = [
   {
     id: 'C7',
     title: 'Lowest terms',
-    rule: 'Divide both numbers by their HCF.',
+    rule: 'Divide both by the highest common factor.',
     line: 'ls-c7',
     vessels: [mini('a', 10, 8, POTION.sky), mini('b', 5, 4, POTION.sky)],
     equation: eq([f('8', '10'), o('='), f('8 ÷ 2', '10 ÷ 2'), o('='), f('4', '5', 'result')]),

@@ -14,7 +14,9 @@ export function Board({ eq, entry }: { readonly eq: Equation; readonly entry: En
     .map((t) => (t.t === 'o' ? t.v : `${t.n === '#n' ? 'blank' : (t.n ?? 'blank')} over ${t.d === '#d' ? 'blank' : (t.d ?? 'blank')}`))
     .join(' ');
   return (
-    <div className="lboard" data-testid="lesson-board" role="group" aria-label={`Equation: ${shownText}`}>
+    // Nothing written yet: the board keeps its place (no jump when it fills) but isn't drawn, so an
+    // empty frame never waits on screen.
+    <div className={`lboard${eq.shown === 0 ? ' is-empty' : ''}`} data-testid="lesson-board" role="group" aria-label={`Equation: ${shownText}`} aria-hidden={eq.shown === 0 || undefined}>
       {eq.terms.map((term, i) => {
         const shown = i < eq.shown;
         const whole = hl.has(String(i));

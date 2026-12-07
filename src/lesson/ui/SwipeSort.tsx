@@ -14,8 +14,10 @@
 import { useEffect, useRef } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import { LESSON_LABELS } from '../../content/lesson';
+import { SORT_TUBE_COLORS } from '../../content/lessonSteps';
 import type { SortCard } from '../types';
 import { FracPlate } from './FracPlate';
+import { Vessel } from './Vessel';
 
 type Tray = 'like' | 'unlike';
 
@@ -40,13 +42,32 @@ const spokenPair = (c: SortCard) => `${c.a[0]} over ${c.a[1]} and ${c.b[0]} over
 /** How far a card must travel to count as a swipe. */
 const threshold = (width: number) => Math.max(56, width * 0.32);
 
-function Pair({ card }: { readonly card: SortCard }) {
+/** One fraction of a pair: on the card, a small calibrated tube above it shows its parts. */
+function Part({ n, d, color, tube }: { readonly n: number; readonly d: number; readonly color: string; readonly tube: string | null }) {
   return (
-    <>
-      <FracPlate label={{ n: String(card.a[0]), d: String(card.a[1]) }} />
+    <span className="lswipe__part">
+      {tube && (
+        <span className="lswipe__tube" aria-hidden="true">
+          <Vessel id={tube} v={{ kind: 'vessel', den: d, layers: [{ u: n, c: color }] }} levelMs={0} bare />
+        </span>
+      )}
+      <FracPlate label={{ n: String(n), d: String(d) }} />
+    </span>
+  );
+}
+
+/**
+ * A pair: two fractions with "&". On a card (`tubes` names them) each shows its tube, so the parts
+ * can be compared at a glance — the same lines for like fractions, different ones for unlike; the
+ * small tiles in the holders show the fractions only.
+ */
+function Pair({ card, tubes = null }: { readonly card: SortCard; readonly tubes?: string | null }) {
+  return (
+    <span className="lswipe__pair">
+      <Part n={card.a[0]} d={card.a[1]} color={SORT_TUBE_COLORS[0]} tube={tubes && `${tubes}-a`} />
       <span className="lswipe__and">&amp;</span>
-      <FracPlate label={{ n: String(card.b[0]), d: String(card.b[1]) }} />
-    </>
+      <Part n={card.b[0]} d={card.b[1]} color={SORT_TUBE_COLORS[1]} tube={tubes && `${tubes}-b`} />
+    </span>
   );
 }
 
@@ -223,7 +244,7 @@ export function SwipeSort({ cards, enabled, reduced, onSort }: { readonly cards:
         {behind
           .map((c, i) => (
             <span key={c.id} className={`lswipe__card lswipe__card--behind lswipe__card--b${i + 1}`} aria-hidden="true">
-              <Pair card={c} />
+              <Pair card={c} tubes={`sort-behind-${c.id}`} />
             </span>
           ))
           .reverse()}
@@ -249,13 +270,13 @@ export function SwipeSort({ cards, enabled, reduced, onSort }: { readonly cards:
             <span className="lswipe__stamp lswipe__stamp--unlike" aria-hidden="true">
               {UNLIKE}
             </span>
-            <Pair card={top} />
+            <Pair card={top} tubes={`sort-${top.id}`} />
           </button>
         )}
         {/* The ghost hint: a see-through copy of the card glides toward Like, then Unlike. */}
         {top && enabled && (
           <span key={`ghost-${top.id}`} className="lswipe__card lswipe__ghost" aria-hidden="true" data-testid="lesson-swipe-ghost">
-            <Pair card={top} />
+            <Pair card={top} tubes={`sort-ghost-${top.id}`} />
           </span>
         )}
       </div>

@@ -96,8 +96,10 @@ export const TIMING = {
   enter: 600,
   materialise: 650,
   cast: 700,
-  streamLead: 220,
-  settle: 420,
+  /** A pour: the jug lifts over the other one and tips (the level moves as the potion lands), then
+   *  tips back and floats home (lesson/ui/JugPour). */
+  pourLift: 900,
+  pourReturn: 640,
   splitSection: 340,
   splitTail: 600,
   leave: 450,
@@ -125,8 +127,8 @@ export interface Kit {
   endQuestion(): void;
   sfx(name: SfxName): void;
   willa(expression: Expression, motion?: Motion): void;
-  /** Magic stream from one vessel to another while a pour plays. */
-  stream(from: string, to: string, color: string, ms: number): void;
+  /** The pour picture: `from` lifts over `to` and pours `units` parts over `ms` (after the lift). */
+  stream(from: string, to: string, color: string, ms: number, units: number): void;
   /** Card face changes for the knowledge cards (S52). */
   recall(): Promise<void>;
   /** How the last answer went (shown with an icon and words, not colour alone). */
@@ -146,17 +148,19 @@ async function pour(kit: Kit, from: string, to: string, u: number) {
   const before = kit.scene();
   const { scene, color } = movePotion(before, from, to, u);
   const ms = pourMs(u);
-  kit.stream(from, to, color, ms);
+  kit.stream(from, to, color, ms, u);
+  await kit.anim(TIMING.pourLift);
+  // The first potion lands as the lift ends: both levels move while it flows.
   kit.sfx('pourStream');
-  await kit.anim(TIMING.streamLead);
   kit.setScene(scene);
   await kit.anim(ms);
   kit.sfx('splash');
-  await kit.anim(TIMING.settle);
+  await kit.anim(TIMING.pourReturn);
 }
 
 async function askQuestion(kit: Kit, q: Question) {
   let misses = 0;
+  let lastHint: string | null = null;
   for (;;) {
     const sub = await kit.answer(q);
     check(kit.signal);
@@ -186,9 +190,15 @@ async function askQuestion(kit: Kit, q: Question) {
       misses += 1;
       kit.sfx('undo');
     }
-    const useExplicit = misses >= 2 && q.explicit;
+    const targeted = verdict.line ?? q.rules[q.rules.length - 1]?.line ?? 'ls-inc';
+    // From the second miss the worked hint helps — but a different slip still gets its own hint
+    // first (a right top number with a wrong bottom one hears about the bottom one).
+    const general = q.rules.find((r) => r.when === 'else')?.line;
+    const useExplicit = misses >= 2 && Boolean(q.explicit) && verdict.counted && (targeted === lastHint || targeted === general);
     if (misses >= 2) patch(kit, q.assist);
-    await kit.say(useExplicit ? q.explicit! : (verdict.line ?? q.rules[q.rules.length - 1]?.line ?? 'ls-inc'), { pause: 150 });
+    const hint = useExplicit ? q.explicit! : targeted;
+    if (verdict.counted) lastHint = targeted;
+    await kit.say(hint, { pause: 150 });
   }
 }
 

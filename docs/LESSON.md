@@ -10,14 +10,14 @@ choreography only — all art is the game's own or painted for the lesson with F
 | What | File |
 | --- | --- |
 | Every state: starting scene, beats, questions, hints, recall cards | `src/content/lessonSteps.ts` |
-| Willa's words, captions, button labels, chapter names | `src/content/lesson.ts` (voiced through `src/content/voice.ts`) |
+| Willa's words, captions and button labels | `src/content/lesson.ts` (voiced through `src/content/voice.ts`) |
 | Data model (scene, vessel, beat, question types) | `src/lesson/types.ts` |
 | Exact fraction maths (integers only, gcd, lowest terms) | `src/lesson/fraction.ts` |
 | Judging answers (form vs value, targeted hint rules, neutral cases) | `src/lesson/check.ts` |
 | Beat runner (pausable clock, VO gating, hint escalation, pour timing) | `src/lesson/runner.ts`, `src/lesson/scene.ts` |
 | Voice cue → word index | `src/lesson/cues.ts` |
 | The scene (layout, input, HUD, S52 recall, S53 café) | `src/scenes/LessonScene.tsx`, `src/styles/lesson.css` |
-| Measuring tube, plates and answer slots, board, keypad, choices, swipe deck, stream, recall deck, top bar | `src/lesson/ui/*.tsx` |
+| Measuring jug, plates and answer slots, board, keypad, choices, swipe deck, the live pour (`JugPour`), the balanced layout (`useBalancedLayout`), recall deck, top bar | `src/lesson/ui/*.tsx` |
 | Reducer: `lesson` phase, `LESSON_STEP`, `LESSON_FINISHED`; save fields | `src/game/reducer.ts`, `src/game/state.ts`, `src/game/save.ts` |
 
 To change words or numbers, edit `src/content/` only; then `npm run assets:voice` rebuilds any
@@ -33,13 +33,16 @@ changed clip (`tests/unit/voice.test.ts` fails if a clip and its words disagree)
 - A question never auto-advances. **Check** judges; a blank or a zero denominator gets neutral
   guidance and does not count as a miss. A miss gets the targeted line in the narration box and a
   "Try again" chip above the controls (text and icon, not colour alone); the answer stays in its
-  slots and the next digit typed replaces it. From the second miss Willa adds help on the tubes
-  (numbered parts, glowing marks) and says the worked hint. A correct answer gets "Correct!" and
+  slots and the next digit typed replaces it. From the second miss Willa adds help on the jugs
+  (numbered parts, glowing marks, an outline round the part to count). A different mistake keeps
+  getting its own targeted hint; the worked hint comes only when the same mistake (or a general
+  one) repeats. A correct answer gets "Correct!" and
   **Next**.
 - Answers are judged by value *and* form: an equivalent amount in the wrong form is acknowledged
-  ("same amount, but…"), lowest terms requires gcd = 1. Any legal answer that meets the request is
+  ("same amount, but…"; when lowest terms were asked for and the answer can still be simplified,
+  Willa says so), lowest terms requires gcd = 1. Any legal answer that meets the request is
   right — no answer lists.
-- Tubes hold integer stacks of equal parts; a pour moves whole parts, so volume is conserved
+- Jugs hold integer stacks of equal parts; a pour moves whole parts, so volume is conserved
   (`tests/unit/lessonSteps.test.ts` replays every state and checks this at a common unit of 27720).
 - Only the reducer advances the game: the scene dispatches `LESSON_STEP` after each state and
   `LESSON_FINISHED` exactly once (Open Potion Café). The lesson never touches coins, orders, misses
@@ -56,11 +59,24 @@ never overlap (`src/styles/lesson.css`):
 - **Top bar:** pause, sound and Hear it again on the left, and the **narration box** beside
   them: Willa's words, one sentence at a time, word by word with her voice. It has room for two
   lines (the longest sentence is 91 characters).
-- **Maths (left):** the title plaque or the customer's order tag, the equation board and the
-  measuring vessels standing on the counter, with their labels on the counter front. A vessel is
-  a flat 2D glass seen from the front: its pale inside is the empty part, the potion is a flat
-  colour, and dark lines across its full width mark the equal parts, so the share that is filled
-  reads at a glance. One whole fills it exactly.
+- **Maths:** the title plaque or the customer's order tag, the equation board and the
+  measuring jugs standing on the counter, with their labels on the counter front. A jug is the
+  game's own painted glass measuring jug (`ui/jug-glass`), drawn in front of its potion so the
+  glass, spout and brass base read as real. The parts are measured from the front lip of its
+  curved floor, so every part is the same height on screen; light-edged lines across the inside
+  mark the equal parts, and the potion carries the game's glitter. One whole fills it exactly.
+- **Balanced layout:** the maths and the control column are centred on the stage as one group,
+  a set gap apart (`useBalancedLayout`, written as `--mx` / `--cx` and eased with `translate`),
+  so one jug and a keypad never leave a third of the screen empty. It counts the jugs with the
+  stepper and target tag beside them, the board and the side panel; it starts the group right of
+  the customer's order scroll where they share height, and packs the columns a gap apart when the
+  screen is short of room. A board with nothing written yet keeps its place but isn't drawn.
+- **Pours:** a pour is computed live from the jugs on screen (`JugPour`). The jug (or bottle)
+  lifts over the other one and tips about its lip, as far as its fill needs (a full jug barely
+  tips, a nearly empty one tips almost flat); inside, the potion stays level with the floor and
+  keeps its exact amount; the stream falls under gravity onto the other jug's surface as it rises,
+  with a splash; then the jug tips back and floats home. If the tipped jug would reach the
+  narration box, the pour point drops a little and the lift flattens. Its clock stops with pause.
 - **Answer blanks:** typed answers go into blanks inside the fraction itself: a cream well with a
   dashed outline and a faint "?"; the one taking the next digit glows with a blinking cursor.
 - **Controls (right):** one column for everything the learner presses: the keypad, the choice
@@ -69,7 +85,7 @@ never overlap (`src/styles/lesson.css`):
 
 **Willa** appears only where the story needs her: S3 (the failed brew) and S53. **Customers** appear only in S53. Bolt's and Tutu's orders
 (S24A, S32–S33) are shown as order tags. On short (phone) screens the board starts under the top
-bar, tubes under a board are a little shorter, and answer slots are compact while their tap areas
+bar, jugs under a board are a little shorter, and answer slots are compact while their tap areas
 stay at least 48 px.
 
 ## Storyboard coverage
@@ -79,7 +95,7 @@ stay at least 48 px.
 | 1 Fractions | S3 failed brew · S4 equal parts · S5 fill one part · S6 numerator / denominator · **S7** type 3/8 | keypad |
 | 2 Like & unlike | **S8** same/different? · S9 like · **S10** yes/no · S11 unlike · **S12** sort pairs | choice, swipe into holders (← / → or L / U keys on the card) |
 | 3 Adding | S13–S14 combine · **S15** ?/11 · S16 equation · S17 rule · **S18** predict 2/8 + 3/8 · S19–S20 three addends · **S21** 1/12 + 2/12 + 4/12 | keypad, level picker |
-| 4 Beyond one whole | **S22** will it fit? · S23 13/9 in two tubes · **S24** cards 7/5 · **S24A** Bolt's 7/8 order | choice, cards, keypad |
+| 4 Beyond one whole | **S22** will it fit? · S23 13/9 in two jugs · **S24** cards 7/5 · **S24A** Bolt's 7/8 order | choice, cards, keypad |
 | 5 Subtracting | S25–S26 remove four parts · **S27** ?/11 · S28 equation · S29 rule · **S30** predict 7/8 − 4/8 · **S31** 8/9 − 3/9 | keypad, level picker |
 | 6 Missing amount | **S32** Tutu needs 6/11 · S33 reach the target · **S34** 11/12 − ?/12 = 5/12 | keypad |
 | 7 Equivalent | S35–S36 split into eighths · **S37** 2/8 · S38 compare · S39 twelfths · **S40** 3/12 · S41 ×2, ×3 · **S42** tap both = 1/3 | keypad, cards |
@@ -113,11 +129,14 @@ customers come in, then **Open Potion Café** hands off to the tutorial (once).
 
 ## Platform
 
-- Captions in the narration box with word-by-word reveal; top bar: pause, mute (aria-pressed),
-  replay line.
+- Captions in the narration box (centred over the stage) with word-by-word reveal; the lesson's
+  key words carry a coloured marker by kind — fractions, ideas and terms (numerator, denominator,
+  equivalent, simplify, like / unlike fractions, lowest terms, common factor…), add, take away,
+  actions, potions — every marker pair checked for ≥ 4.5:1 contrast in
+  `tests/unit/contrast.test.ts`. Top bar: pause, mute (aria-pressed), replay line.
 - Reduced motion: timed beats run at ~⅓ length, CSS animations (shakes, flights, pops, the swipe
-  flight and its ghost hint) finish at once and the magic stream's droplets are hidden; the liquid still moves so the
-  change is seen.
+  flight and its ghost hint) finish at once and there is no flying pour: the levels just change, so
+  the change is still seen.
 - Every control is a real `<button>` ≥ 48 px (the picker's thin level bands also have ±
   steppers and arrow keys); keyboard: digits, Backspace, ↑/↓ between slots, Enter to check;
   ← / → (or L / U) to sort. The S12 swipe has a keyboard alternative but, by design, no tap
@@ -130,15 +149,14 @@ customers come in, then **Open Potion Café** hands off to the tutorial (once).
 ## Assets
 
 - **New painted art (Figma AI, through `design/art/pipeline/process-art.mjs`, listed in
-  `public/assets/art/manifest.json`):** the lesson's measuring vessel `ui/lesson-tube` (a flat 2D
-  glass seen from the front with straight walls, so equal heights hold equal amounts; calibrated in
-  `Vessel.tsx` and `.lv__liquid-box`; Figma node 64:2), the swipe's card holders with their name
+  `public/assets/art/manifest.json`):** the swipe's card holders with their name
   ribbon on top `ui/lesson-holder-unlike` / `ui/lesson-holder-like` (67:2; the well and ribbon
   insets are in `.lswipe__well` / `.lswipe__plate`), its portrait card `ui/lesson-card` (65:3) and
   the landscape tile a filed pair becomes `ui/lesson-tile` (66:2).
 - **Reused:** the café world, Willa's and customers' pose sheets and rig, the painted board,
   plaque, tag, card faces, toy buttons (teal keys, rose delete, gold Check), potion texture,
   portion bottles, props (`scoop-popped`, `sneeze-puff`), sparkle / magic-burst effects and all
-  existing sound effects. The game's jug is not used in the lesson.
+  existing sound effects, and the game's glass measuring jug `ui/jug-glass` with its glitter —
+  the lesson's vessel (calibrated in `Vessel.tsx` and `.lv__liquid-box`).
 - **New voice:** the lesson's lines in Willa's voice (Kokoro `af_heart`, `ls-*.m4a`, built with
   `npm run assets:voice`, timings in `public/assets/audio/vo/manifest.json`).

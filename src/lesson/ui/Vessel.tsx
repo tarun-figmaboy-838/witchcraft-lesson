@@ -1,9 +1,11 @@
 /**
- * A calibrated lesson vessel: a painted flat 2D glass seen from the front (Figma AI), holding exactly
- * one whole split into `den` equal parts. Because its walls are straight, equal heights are equal
- * volumes: part k ends at bowl + (1 − bowl) · k / den of the calibrated cup. The potion is a stack
- * of coloured whole parts behind a window that slides to the level (two counter-moving
- * transforms), so pours rise and fall smoothly and the colours never stretch.
+ * A calibrated lesson vessel: the game's own painted glass measuring jug (Figma AI, `ui/jug-glass`),
+ * holding exactly one whole split into `den` equal parts. Its walls are straight, so equal heights
+ * are equal volumes: part k ends at k / den of the calibrated cup, measured from the front lip of
+ * its curved floor, so every part is the same height on screen (the café counts from the floor's
+ * centre, which made the first part look taller). The potion is a stack of coloured whole parts
+ * behind a window that slides to the level (two counter-moving transforms), so pours rise and fall
+ * smoothly and the colours never stretch; the clear glass is drawn in front of it.
  *
  * Division marks are keyed by their exact position (2/8 and 1/4 are the same mark), so splitting a
  * vessel draws only the new marks (one old section at a time, bottom → top) and merging fades only
@@ -20,15 +22,14 @@ import { FracPlate } from './FracPlate';
 import type { EntryView } from './FracPlate';
 
 /**
- * Calibration inside the lesson vessel (`ui/lesson-tube`, % of its height): a flat 2D vessel seen
- * from the front with straight walls, so equal heights hold equal amounts. One whole fills its
- * inside exactly: from under the lip (3.4 %) to the flat floor (95.5 %). Must match
- * `.lv__liquid-box` in lesson.css.
+ * Calibration inside the jug (% of the painting's height, measured on ui/jug-glass like the café's
+ * PotionJug): the one-whole line at 13 %; the empty line at the curved floor's front lip, where the
+ * brass ring starts, at 93 %. Must match `.lv__liquid-box` in lesson.css.
  */
-const CUP_TOP = 3.4;
-const CUP_BOTTOM = 95.5;
-const BOWL_LIP = 95.5;
-/** Space under the empty line, as a share of the liquid box (none: the tube's floor is flat). */
+const CUP_TOP = 13;
+const CUP_BOTTOM = 93;
+const BOWL_LIP = 93;
+/** Space under the empty line, as a share of the liquid box (none: parts start at the lip). */
 const BOWL = (BOWL_LIP - CUP_BOTTOM) / (BOWL_LIP - CUP_TOP);
 
 /** Height (share of the liquid box, from its bottom) of the line after k parts of den. */
@@ -124,7 +125,7 @@ const y = (v: number) => v.toFixed(4);
 
 export function Vessel({ id, v, levelMs, entry = null, pick = null, className, bare = false }: Props) {
   const art = useArt();
-  const glass = layerUrl(art, 'ui/lesson-tube');
+  const glass = layerUrl(art, 'ui/jug-glass');
   const units = unitsOf(v);
   const den = v.den;
   const marks = useMarks(den, v.divs ?? 'shown');
@@ -187,11 +188,13 @@ export function Vessel({ id, v, levelMs, entry = null, pick = null, className, b
                 ))}
                 <span className={`lv__blend${v.blend ? ' is-on' : ''}`} style={v.blend ? ({ ['--c' as string]: v.blend } as CSSProperties) : undefined} />
                 <span className="lv__shade" />
+                {/* The game's painted glitter, drifting up through the potion (two layers). */}
+                <span className="lv__glitter" />
+                <span className="lv__glitter lv__glitter--fine" />
               </div>
               <span className="lv__surface" />
             </div>
           </div>
-          <span className="lv__shine" />
           {v.divs !== 'hidden' && (
             <div className="lv__marks">
               {marks.map((m) => (
@@ -227,6 +230,11 @@ export function Vessel({ id, v, levelMs, entry = null, pick = null, className, b
           {typeof v.target === 'number' && <span className="lv__target" style={{ ['--y' as string]: y(lineY(v.target, den)) } as CSSProperties} />}
         </div>
 
+        {/* While this jug pours (JugPour), its potion is drawn here instead: level with the floor as
+            the jug tips, inside the whole glass up to the rim. */}
+        <div className="lv__sea-clip" aria-hidden="true">
+          <span className="lv__sea" />
+        </div>
         {glass ? <img className="lv__glass" src={glass} alt="" draggable={false} /> : <span className="lv__glass lv__glass--missing" />}
         {v.whole && (
           <span className="lv__whole" aria-hidden="true">
