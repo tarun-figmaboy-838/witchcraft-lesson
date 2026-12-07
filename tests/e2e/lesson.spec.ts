@@ -85,31 +85,32 @@ async function actOnce(page: Page): Promise<boolean> {
     }
   }
   const sortCard = page.locator('[data-testid^="lesson-sort-pair"]').first();
-  if ((await sortCard.isVisible().catch(() => false)) && (await sortCard.isEnabled().catch(() => false))) {
-    // The card's label reads "a over b and c over d": like fractions share the bottom number.
+  if ((await sortCard.isVisible().catch(() => false)) && (await sortCard.getAttribute('aria-disabled')) === 'false') {
+    // The top card's label reads "a over b and c over d": like fractions share the bottom number.
+    // Swiped with the keyboard on the focused card (→ like, ← unlike).
     const [, , aDen, , bDen] = (await sortCard.getAttribute('aria-label'))!.match(/(\d+) over (\d+) and (\d+) over (\d+)/)!;
-    await sortCard.click();
-    await page.getByTestId(aDen === bDen ? 'lesson-tray-like' : 'lesson-tray-unlike').click();
+    await sortCard.focus();
+    await page.keyboard.press(aDen === bDen ? 'ArrowRight' : 'ArrowLeft');
     return true;
   }
   return false;
 }
 
 test('the whole lesson: every state in order, answered through the real controls, one handoff', async ({ page }) => {
-  test.setTimeout(240_000);
+  // Firefox and WebKit run the 53 states more slowly than Chromium headless.
+  test.setTimeout(480_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await enterLesson(page);
   const seen: string[] = [];
-  const deadline = Date.now() + 220_000;
+  const deadline = Date.now() + 460_000;
   while (Date.now() < deadline) {
     if (await page.getByTestId('tutorial').isVisible().catch(() => false)) break;
     const id = await page.getByTestId('lesson').getAttribute('data-step').catch(() => null);
     if (id && seen[seen.length - 1] !== id) seen.push(id);
     if (id === 'S52') {
-      // Seven cards, one at a time, each counted once.
-      const count = Number((await page.getByTestId('lesson-spellbook').getAttribute('data-count').catch(() => '0')) ?? 0);
-      expect(count).toBeLessThanOrEqual(7);
+      // The knowledge cards come one at a time.
+      expect(await page.locator('[data-testid^="lesson-recall-card-"]').count()).toBeLessThanOrEqual(1);
     }
     const acted = await actOnce(page);
     await page.waitForTimeout(acted ? 160 : 90);
@@ -120,7 +121,7 @@ test('the whole lesson: every state in order, answered through the real controls
   expect(errors).toEqual([]);
 });
 
-test('wrong answers get targeted hints in the bubble, then more help; nothing advances unanswered', async ({ page }) => {
+test('wrong answers get targeted hints in the narration box, then more help; nothing advances unanswered', async ({ page }) => {
   await enterLesson(page);
   await jump(page, 'S7');
   await expect(page.getByTestId('lesson-check')).toBeEnabled();
@@ -189,31 +190,71 @@ test('a prediction question does not advance until answered; pause holds the les
   await expect(page.getByTestId('lesson-next')).toBeVisible();
 });
 
-test('sorting works by tap-then-tray and by keyboard', async ({ page }) => {
+/** Drags the top card sideways with the mouse (dx < 0: toward Unlike). */
+async function swipe(page: Page, id: string, dx: number) {
+  const card = page.getByTestId(`lesson-sort-${id}`);
+  await expect(card).toHaveAttribute('aria-disabled', 'false');
+  const box = (await card.boundingBox())!;
+  const [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  await page.mouse.move(cx + dx / 4, cy, { steps: 4 });
+  await page.mouse.move(cx + dx, cy + 10, { steps: 6 });
+  await page.mouse.up();
+}
+
+test('swipe deck: cards are only swiped (no buttons, a tap does nothing), → / ← on the card; filed pairs stay in their holder; a wrong swipe springs back with a hint', async ({ page }) => {
   await enterLesson(page);
   await jump(page, 'S12');
-  const pair = page.getByTestId('lesson-sort-pair-2-9-5-9');
-  await expect(pair).toBeEnabled();
-  await pair.click();
-  await page.getByTestId('lesson-tray-like').click();
-  await expect(page.getByTestId('lesson-sorted-pair-2-9-5-9')).toBeVisible();
-  const other = page.getByTestId('lesson-sort-pair-4-7-4-9');
-  await expect(other).toBeEnabled();
-  await other.focus();
-  await page.keyboard.press('u');
+  await expect(page.getByTestId('lesson-holder-like')).toHaveAccessibleName('Like: 0');
+  await expect(page.getByTestId('lesson-holder-unlike')).toHaveAccessibleName('Unlike: 0');
+  await expect(page.getByTestId('lesson-tray-like')).toHaveCount(0);
+  await expect(page.getByTestId('lesson-tray-unlike')).toHaveCount(0);
+  // A ghost of the card shows the move until the learner touches the card.
+  const first = page.getByTestId('lesson-sort-pair-3-5-3-8');
+  await expect(first).toHaveAttribute('aria-disabled', 'false');
+  await expect(page.getByTestId('lesson-swipe-ghost')).toHaveCount(1);
+  await expect(page.getByTestId('lesson-sort')).not.toHaveAttribute('data-touched', 'true');
+  // A tap files nothing.
+  await first.click();
+  await page.waitForTimeout(400);
+  await expect(page.locator('[data-testid^="lesson-sorted-"]')).toHaveCount(0);
+  await expect(page.getByTestId('lesson-sort')).toHaveAttribute('data-touched', 'true');
+  // 3/5 & 3/8 is unlike: swipe it left into the Unlike holder.
+  await swipe(page, 'pair-3-5-3-8', -240);
+  await expect(page.getByTestId('lesson-holder-unlike').getByTestId('lesson-sorted-pair-3-5-3-8')).toBeVisible();
+  await expect(page.getByTestId('lesson-holder-unlike')).toHaveAccessibleName('Unlike: 1');
+  // 2/9 & 5/9 is like: the right arrow key on the card.
+  const second = page.getByTestId('lesson-sort-pair-2-9-5-9');
+  await expect(second).toHaveAttribute('aria-disabled', 'false');
+  await second.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByTestId('lesson-holder-like').getByTestId('lesson-sorted-pair-2-9-5-9')).toBeVisible();
+  // 4/7 & 4/9 is unlike: swiping it right is wrong — the hint, and the card comes back to the deck.
+  await swipe(page, 'pair-4-7-4-9', 240);
+  await expect(page.getByTestId('speech-bubble').last()).toContainText(line('ls-s12no'));
+  await expect(page.getByTestId('lesson-sort-pair-4-7-4-9')).toBeVisible();
+  await expect(page.getByTestId('lesson-sorted-pair-4-7-4-9')).toHaveCount(0);
+  await swipe(page, 'pair-4-7-4-9', -240);
   await expect(page.getByTestId('lesson-sorted-pair-4-7-4-9')).toBeVisible();
+  // 1/10 & 9/10 is like.
+  await swipe(page, 'pair-1-10-9-10', 240);
+  await expect(page.getByTestId('lesson-next')).toBeVisible();
+  // The whole collection stays in view, each pair in its own holder.
+  await expect(page.getByTestId('lesson-holder-like').getByTestId('lesson-sorted-pair-2-9-5-9')).toBeVisible();
+  await expect(page.getByTestId('lesson-holder-like').getByTestId('lesson-sorted-pair-1-10-9-10')).toBeVisible();
+  await expect(page.getByTestId('lesson-holder-unlike').getByTestId('lesson-sorted-pair-4-7-4-9')).toBeVisible();
 });
 
-test('skip lesson hands off to the practice exactly once; mute and replay are real buttons', async ({ page }) => {
+test('the lesson cannot be skipped from its top bar; mute and replay are real buttons', async ({ page }) => {
   await enterLesson(page, '/?dev=1');
+  await expect(page.getByTestId('skip-lesson')).toHaveCount(0);
   const mute = page.getByTestId('lesson-mute');
   await mute.click();
   await expect(mute).toHaveAttribute('aria-pressed', 'true');
   await mute.click();
   await expect(mute).toHaveAttribute('aria-pressed', 'false');
-  await page.getByTestId('skip-lesson').click();
-  await expect(page.getByTestId('tutorial')).toBeVisible();
-  await expect(page.getByTestId('lesson')).toHaveCount(0);
+  expect(await page.getByTestId('lesson-replay').evaluate((el) => el.tagName)).toBe('BUTTON');
 });
 
 test.describe('phone held upright', () => {

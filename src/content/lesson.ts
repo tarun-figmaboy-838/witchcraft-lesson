@@ -32,6 +32,7 @@ export const LESSON_LABELS = {
   replay: 'Hear it again',
   like: 'Like',
   unlike: 'Unlike',
+  swipeHelp: 'Swipe right or press the right arrow for like. Swipe left or press the left arrow for unlike.',
 } as const;
 
 /** Every line Willa says in the workshop, by id. */
@@ -71,7 +72,7 @@ export const LESSON_LINES = {
   'ls-s11a': 'Fractions with different denominators are called unlike fractions.',
   'ls-s11b': 'The same numerator does not make them like.',
   'ls-s12q': 'Can you sort these pairs into like and unlike fractions?',
-  'ls-s12how': 'Drag a pair onto a tray, or tap a pair and then a tray.',
+  'ls-s12how': 'Swipe a pair right for like, or left for unlike.',
   'ls-s12no': 'Compare the denominators, not the numerators.',
   'ls-s12x': 'Same bottom numbers means like. Different bottom numbers means unlike.',
   'ls-s12ok': 'All sorted! Like fractions share the same denominator.',

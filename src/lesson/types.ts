@@ -191,6 +191,11 @@ export interface Scene {
   readonly dim?: boolean;
   readonly door?: { readonly sign: 'OPEN' | 'CLOSED'; readonly open: boolean; readonly glow?: boolean };
   readonly queue?: readonly CustomerId[];
+  /**
+   * Willa stands behind the counter. Only for story moments (S3, S53): everywhere else the screen
+   * belongs to the maths and her words show in the narration box.
+   */
+  readonly willa?: boolean;
 }
 
 /** Partial scene: widgets merge field by field, everything else replaces. */
@@ -208,6 +213,7 @@ export interface ScenePatch {
   readonly dim?: boolean;
   readonly door?: Scene['door'];
   readonly queue?: readonly CustomerId[];
+  readonly willa?: boolean;
 }
 
 /** A highlight timed to a word of the line Willa is saying. */

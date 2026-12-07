@@ -3,9 +3,14 @@
  *
  * The whole 16:9 world stays in view (letterboxed on the softly blurred café wall), so every
  * control lives inside it and sizes with it: positions are % of the world, sizes cqh / cqw of the
- * world (min 44 px for touch). Regions (world %):
- *   HUD 2–9 · Willa's bubble ends at her hat (~17) · maths x 3–65, vessels stand on the counter
- *   (bottom 25.5) · labels on the counter front 76–88 · controls 87–98 (keypad / Next bottom-right).
+ * world (min 44–48 px for touch). Regions never overlap:
+ *   top band   HUD buttons + the narration box (two lines), nothing else starts above --top
+ *   left       the maths (title, order, board, vessels standing on the counter at bottom 25.5 %,
+ *              their labels on the counter front), from --lm-x to the control column
+ *   right      the control column (--side-w): feedback, keypad / choices / Check / action, and Next
+ *              in the corner below it
+ * On short (phone) worlds the px minimums take more room, so the board sits at the top of the maths
+ * area, vessels under a board are shorter and answer slots are compact (`@container world` below).
  * Only transform and opacity animate. Painted kit only: glass, board, plaque, tag (scroll), card face.
  */
 
@@ -14,6 +19,19 @@
   inset: 0;
   overflow: hidden;
   background: #120f24;
+  /* The top band: HUD buttons and up to two lines of narration. Content starts below --top. */
+  --top: calc(2% + max(56px, 9cqh) + max(8px, 1.4cqh));
+  /* The control column at the right (wide enough for the keypad and three runes). */
+  --side-w: max(196px, 36cqh);
+  /* The maths column: from --lm-x to the control column. */
+  --lm-x: 3%;
+  --lm-r: calc(2.5% + var(--side-w) + 1.5%);
+}
+.lesson.has-order {
+  --lm-x: 19%;
+}
+.lesson.has-customer {
+  --lm-x: 27%;
 }
 .lesson__stage {
   position: absolute;
@@ -84,8 +102,7 @@
   width: max(44px, 6.4cqh);
   height: max(44px, 6.4cqh);
 }
-.lhud__btn:focus-visible,
-.lhud__skip:focus-visible {
+.lhud__btn:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
@@ -93,82 +110,52 @@
   opacity: 0.45;
   filter: grayscale(0.5);
 }
-.lhud__progress {
-  display: flex;
-  flex-direction: column;
-  gap: max(3px, 0.5cqh);
-  margin-left: max(4px, 0.6cqh);
-  padding: max(4px, 0.7cqh) max(10px, 1.6cqh);
-  background: rgba(23, 20, 42, 0.78);
-  border: 2px solid rgba(217, 182, 111, 0.6);
-  border-radius: 999px;
-  min-width: 0;
-}
-.lhud__pips {
-  display: flex;
-  gap: max(4px, 0.7cqh);
-}
-.lhud__pip {
-  width: max(8px, 1.5cqh);
-  height: max(8px, 1.5cqh);
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.16);
-  border: 1.5px solid rgba(240, 215, 156, 0.7);
-  transition: transform 300ms var(--ease-out);
-}
-.lhud__pip.is-done {
-  background: #d9b66f;
-}
-.lhud__pip.is-current {
-  background: #ffd66b;
-  transform: scale(1.3);
-}
-.lhud__chapter {
-  font: 800 max(11px, 1.8cqh) / 1.1 var(--font-ui);
-  color: #f6ebd8;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.lhud__skip {
-  height: max(44px, 5.8cqh);
-  font-size: max(13px, 1.9cqh);
-  flex: none;
-}
 
-/* ---------------------------------------------------------------- Willa's bubble */
-/* Above her hat, hanging toward the maths (her bubble never covers the vessels or the board). */
-.lesson .world .bubble.bubble--lesson {
-  top: auto;
-  bottom: 83%;
-  max-width: min(46cqw, 660px) !important;
-  font-size: clamp(14px, 2.75cqh, 27px);
+/* ---------------------------------------------------------------- narration box */
+/* Willa's words, in the top bar between its buttons: never over a control, the maths or a face.
+   A parchment plate without a pointer (she is usually not on screen). */
+.lhud {
+  align-items: flex-start;
+}
+.lhud__narr {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+.lesson .lhud .bubble.bubble--narr {
+  position: relative;
+  inset: auto;
+  translate: none;
+  width: auto;
+  max-width: min(100%, 64cqw);
+  min-height: max(44px, 6.4cqh);
+  justify-content: center;
+  padding: max(6px, 1cqh) max(14px, 2.6cqh);
+  font-size: clamp(14px, 2.7cqh, 26px);
   line-height: 1.25;
-  z-index: 20;
+  text-align: center;
+  transform-origin: 50% 0;
+  animation: lnarr-in 280ms var(--ease-out) both;
 }
-.lesson .world .bubble.bubble--recall {
-  left: 60% !important;
-  top: 11%;
-  bottom: auto;
-  translate: 0 0 !important;
-  max-width: 36cqw !important;
+.lesson .lhud .bubble.bubble--narr::after {
+  display: none;
 }
-.lesson .world .bubble.bubble--lesson-open {
-  z-index: 20;
+@keyframes lnarr-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.8cqh) scale(0.98);
+  }
 }
 
 /* ---------------------------------------------------------------- the maths area */
 .lmath {
   position: absolute;
-  left: 3%;
-  width: 62%;
-  top: 10%;
+  left: var(--lm-x);
+  right: var(--lm-r);
+  top: var(--top);
   bottom: 25.5%;
   z-index: 8;
-}
-.lesson.has-customer .lmath {
-  left: 27%;
-  width: 40%;
 }
 .lesson.is-chapter .lmath,
 .lesson.is-chapter .ltitle-wrap,
@@ -286,39 +273,42 @@
 .lv__glass-box {
   position: relative;
   height: var(--lv-h);
-  aspect-ratio: 520 / 1167;
+  aspect-ratio: 502 / 1190;
   outline: none;
   border-radius: 2cqh;
 }
 .lv__glass-box:focus-visible {
   box-shadow: var(--focus-ring);
 }
+/* The flat 2D vessel is drawn BEHIND the potion: its pale inside is the empty part, the potion and
+   the partition lines sit on top of it, inside the walls. */
 .lv__glass {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
-  z-index: 2;
+  z-index: 0;
 }
 .lv__glass--missing {
   border: 3px solid rgba(255, 255, 255, 0.6);
   border-radius: 10% 10% 30% 30%;
 }
-/* The calibrated cup: the 1-whole line (13 %) down to the bowl's lip (93 %). */
+/* The calibrated vessel (Vessel.tsx): exactly its inside — under the lip (3.4 %) down to the flat
+   floor (4.5 % from the bottom), between the walls (8.7 % each side). One whole fills it. */
 .lv__liquid-box {
   position: absolute;
-  top: 13%;
-  bottom: 7%;
-  left: 8.5%;
-  right: 6.5%;
+  top: 3.4%;
+  bottom: 4.5%;
+  left: 8.7%;
+  right: 8.7%;
   z-index: 1;
 }
 .lv__liquid {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  border-radius: 0 0 24% 24% / 0 0 7% 7%;
+  border-radius: 0 0 0.6cqh 0.6cqh;
 }
 .lv__window {
   position: absolute;
@@ -339,12 +329,12 @@
   right: 0;
   bottom: calc(var(--y0) * 100%);
   height: calc((var(--y1) - var(--y0)) * 100% + 1px);
-  background: linear-gradient(90deg, color-mix(in srgb, var(--c) 70%, #2a1a4a) 0%, var(--c) 30%, color-mix(in srgb, var(--c) 78%, white) 62%, color-mix(in srgb, var(--c) 74%, #2a1a4a) 100%);
+  background: var(--c);
 }
 .lv__blend {
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--c, #f79a4b) 70%, #2a1a4a) 0%, var(--c, #f79a4b) 30%, color-mix(in srgb, var(--c, #f79a4b) 78%, white) 62%, color-mix(in srgb, var(--c, #f79a4b) 74%, #2a1a4a) 100%);
+  background: var(--c, #f79a4b);
   opacity: 0;
   transition: opacity 1400ms ease;
 }
@@ -356,15 +346,31 @@
   inset: 0;
   background: var(--img-potion-texture) center / cover;
   mix-blend-mode: soft-light;
-  opacity: 0.5;
+  opacity: 0.3;
+}
+/* The glass's own painted shine (ui/lesson-tube-shine), drawn over the potion and under the lines:
+   the glass is in front of what it holds. Same box as the painting (the liquid box reaches out to
+   the glass box: 3.4 / 92.1, 4.5 / 92.1 and 8.7 / 82.6 of its size). */
+.lv__shine {
+  position: absolute;
+  top: -3.692%;
+  bottom: -4.886%;
+  left: -10.533%;
+  right: -10.533%;
+  z-index: 2;
+  background: var(--img-lesson-tube-shine) center / 100% 100% no-repeat;
+  mix-blend-mode: screen;
+  pointer-events: none;
 }
 .lv__surface {
   position: absolute;
   left: 0;
   right: 0;
   top: 0;
-  height: max(2px, 0.5cqh);
-  background: rgba(255, 255, 255, 0.7);
+  /* A faint, thin meniscus: a bright band here read as empty glass between the line and the
+     potion, so the amount looked short of its fraction. */
+  height: max(1px, 0.22cqh);
+  background: rgba(255, 255, 255, 0.4);
 }
 .lv[data-units='0'] .lv__surface {
   opacity: 0;
@@ -385,16 +391,18 @@
   right: 0;
   bottom: calc(var(--y) * 100%);
   height: 0;
-  border-top: max(1.5px, 0.3cqh) solid rgba(255, 250, 238, 0.92);
-  filter: drop-shadow(0 1px 0 rgba(40, 20, 60, 0.6));
+  border-top: max(2px, 0.36cqh) solid #3b1d5e;
+  /* Centred on its level (the border would otherwise sit wholly above it), so a filled part's
+     potion meets its line with no pale seam. */
+  translate: 0 50%;
   transform-origin: 0 50%;
 }
 .lv--xs .lv__mark {
   border-top-width: 1px;
 }
+/* The 1-whole line is the vessel's own top edge: no extra line under the lip. */
 .lv__mark--whole {
-  border-top-color: #ffe08a;
-  border-top-width: max(2px, 0.42cqh);
+  opacity: 0;
 }
 .lv__mark--enter {
   animation: lmark-in 380ms var(--ease-out) both;
@@ -472,6 +480,7 @@
   left: -8%;
   right: -8%;
   bottom: calc(var(--y) * 100%);
+  translate: 0 50%;
   border-top: max(2px, 0.45cqh) dashed #ffd66b;
   filter: drop-shadow(0 0 4px rgba(255, 214, 107, 0.9));
   z-index: 4;
@@ -479,7 +488,9 @@
 .lv__target-tag {
   position: absolute;
   left: calc(100% + 1cqh);
-  bottom: calc(7% + var(--y) * 80%);
+  /* On the target line: the tag lives in the glass box, whose inside runs from 4.5 % (floor) over
+     92.1 % of its height (.lv__liquid-box). */
+  bottom: calc(4.5% + var(--y) * 92.1%);
   translate: 0 50%;
   padding: 0.5cqh 1.1cqh;
   border-radius: 1cqh;
@@ -495,7 +506,8 @@
   left: -5%;
   right: -5%;
   bottom: calc(var(--y) * 100%);
-  border-top: 2px dashed rgba(255, 255, 255, 0.75);
+  translate: 0 50%;
+  border-top: max(2px, 0.36cqh) dashed #6a2fc0;
   z-index: 4;
 }
 .lv__preview {
@@ -506,17 +518,17 @@
   height: calc(var(--y1) * 100%);
   background: rgba(255, 214, 107, 0.32);
   border-top: max(2.5px, 0.5cqh) solid #ffd66b;
-  border-radius: 0 0 24% 24% / 0 0 7% 7%;
+  border-radius: 0 0 0.6cqh 0.6cqh;
   z-index: 2;
 }
 .lv__whole {
   position: absolute;
-  left: 3%;
-  right: 1%;
-  top: 10%;
-  bottom: 4%;
+  left: -3%;
+  right: -3%;
+  top: -1%;
+  bottom: -1%;
   border: max(2.5px, 0.5cqh) solid #ffd66b;
-  border-radius: 2cqh 2cqh 32% 32% / 2cqh 2cqh 9% 9%;
+  border-radius: 1.4cqh;
   filter: drop-shadow(0 0 1cqh rgba(255, 214, 107, 0.9));
   z-index: 4;
   animation: lpop-in 450ms var(--ease-spring) both;
@@ -539,7 +551,7 @@
 .lv.is-glow .lv__glass-box::before {
   content: '';
   position: absolute;
-  inset: 8% -6% 0;
+  inset: -2% -7%;
   border: max(2px, 0.4cqh) solid rgba(255, 214, 107, 0.9);
   border-radius: 2.4cqh;
   animation: lglow 1.4s ease-in-out infinite;
@@ -662,12 +674,15 @@
   text-align: center;
   transition: transform 250ms var(--ease-out);
 }
+/* A highlighted number glows with magic (colour and light, no filled box). */
 .fp__num.is-hl,
 .lboard .fp__num.is-hl {
-  background: #ffd66b;
-  color: #3b1f6e;
-  box-shadow: 0 0 0 2px #b8860b;
-  transform: scale(1.18);
+  color: #6a1fc8;
+  text-shadow:
+    0 0 0.18em rgba(255, 255, 255, 0.95),
+    0 0 0.45em rgba(255, 205, 90, 0.95),
+    0 0 0.9em rgba(178, 102, 255, 0.85);
+  transform: scale(1.22);
 }
 .fp__num.is-blank {
   min-width: 1.6ch;
@@ -716,26 +731,32 @@
   white-space: nowrap;
   animation: lpop-in 350ms var(--ease-out) both;
 }
-/* Answer boxes (keypad entry). */
+/* Answer boxes (keypad entry): a blank written into the fraction card itself — a cream well with a
+   dashed violet outline and a faint "?"; the one taking the next digit has a solid outline, a gold
+   glow and a blinking cursor. Typed digits use the fraction's own ink and numbers. */
 .fp__box {
   display: inline-grid;
   place-items: center;
-  min-width: max(44px, 5.4cqh);
-  height: max(40px, 5.4cqh);
-  padding: 0 0.6cqh;
-  border: 2px dashed #8a6a2c;
-  border-radius: 0.9cqh;
-  background: #fffdf7;
+  min-width: max(46px, 6.2cqh);
+  height: max(46px, 6.2cqh);
+  padding: 0 1cqh;
+  border: max(2px, 0.34cqh) dashed #7b4bc4;
+  border-radius: 1cqh;
+  background: #fff4dc;
+  box-shadow: inset 0 0.35cqh 0.6cqh rgba(110, 72, 30, 0.22);
   color: var(--c-ink);
   font: inherit;
   cursor: pointer;
 }
 .fp__box--idle {
   cursor: default;
+  opacity: 0.8;
 }
 .fp__box.is-active {
-  border: 3px solid #6a2fc0;
-  box-shadow: 0 0 0 3px #ffd66b;
+  border-style: solid;
+  border-color: #6a2fc0;
+  background: #fffaf0;
+  box-shadow: inset 0 0.35cqh 0.6cqh rgba(110, 72, 30, 0.18), 0 0 0 max(2px, 0.3cqh) #ffd66b, 0 0 1.4cqh rgba(170, 100, 255, 0.75);
 }
 .fp__box:focus-visible {
   outline: none;
@@ -744,10 +765,39 @@
 .fp__box:disabled {
   cursor: default;
 }
+.fp__box-digits {
+  position: relative;
+}
+/* Empty: a faint "?" (the active one shows the cursor instead). */
+.fp__box:not(.is-filled):not(.is-active) .fp__box-digits::before {
+  content: '?';
+  color: #7b4bc4;
+  opacity: 0.45;
+}
+.fp__box.is-active .fp__box-digits::after {
+  content: '';
+  position: absolute;
+  top: 8%;
+  bottom: 8%;
+  right: -0.18em;
+  width: max(2px, 0.08em);
+  border-radius: 1px;
+  background: #6a2fc0;
+  animation: lcaret 1s steps(1) infinite;
+}
+.fp__box.is-active:not(.is-filled) .fp__box-digits::after {
+  right: auto;
+  left: 50%;
+}
+@keyframes lcaret {
+  50% {
+    opacity: 0;
+  }
+}
 .fp__box-digits.is-wrong {
   display: inline-block;
   animation: lshake 420ms ease both;
-  color: #9a3a52;
+  color: #a3123a;
 }
 @keyframes lshake {
   20% { transform: translateX(-5px); }
@@ -825,6 +875,53 @@
   min-width: max(44px, 0.95em);
   height: max(40px, 1.05em);
 }
+/* A slot can be drawn smaller than a finger: its tap area reaches past the painting (away from
+   the other slot) so every slot stays at least 48 px to touch. */
+.fp__box {
+  position: relative;
+}
+.fp__box::before {
+  content: '';
+  position: absolute;
+  inset: -4px -6px;
+}
+.fp__box[data-box='n']::before {
+  top: -8px;
+  bottom: -1px;
+}
+.fp__box[data-box='d']::before {
+  top: -1px;
+  bottom: -8px;
+}
+
+/* ---------------------------------------------------------------- short (phone) worlds */
+/* At 44–48 px minimums a phone's world is crowded: the board starts right under the top band (to
+   the right of a title), vessels under a board are a little shorter, and labels and answer slots
+   hug the counter's edge so a two-slot answer plate fits on the counter front. */
+@container world (max-height: 520px) {
+  .lesson:not(.is-board-only) .lmath__board {
+    top: 0;
+    bottom: auto;
+  }
+  .lesson.has-title:not(.is-board-only) .lmath__board {
+    justify-content: flex-end;
+  }
+  .lesson.has-board .lv--lg,
+  .lesson.has-board .lv--md {
+    --lv-h: 32cqh;
+  }
+  .lv__foot {
+    top: calc(100% + 0.4cqh);
+    gap: 0.3cqh;
+  }
+  .lv__foot .fp {
+    padding: 0.2cqh 1cqh;
+  }
+  .lv__foot .fp__box {
+    min-width: 42px;
+    height: 40px;
+  }
+}
 
 /* ---------------------------------------------------------------- other counter pieces */
 .lop {
@@ -895,16 +992,16 @@
 /* Concept plaque (painted wood + gold frame). */
 .ltitle-wrap {
   position: absolute;
-  left: 3%;
-  width: 62%;
-  top: 10.5%;
+  left: var(--lm-x);
+  right: var(--lm-r);
+  top: var(--top);
   display: flex;
   justify-content: center;
   z-index: 9;
 }
 .lesson.has-board .ltitle-wrap {
   left: 1.5%;
-  width: auto;
+  right: auto;
 }
 .lplaque {
   padding: 1.5cqh 4.4cqh 1.7cqh;
@@ -920,7 +1017,7 @@
 .lorder-wrap {
   position: absolute;
   left: 2.5%;
-  top: 11%;
+  top: var(--top);
   z-index: 9;
 }
 .lorder {
@@ -1007,26 +1104,31 @@
 }
 
 /* ---------------------------------------------------------------- controls */
+/* The control column (right): one centred stack below the top band. The feedback chip floats just
+   above the stack, so the stack never moves when it appears. */
 .lcontrols {
   position: absolute;
-  left: 3%;
-  width: 62%;
-  bottom: 2.6%;
-  min-height: max(48px, 8cqh);
+  right: 2.5%;
+  width: var(--side-w);
+  top: calc(var(--top) + max(40px, 6cqh));
+  bottom: 2.4%;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: max(10px, 2cqh);
   z-index: 25;
+  pointer-events: none;
 }
-.lesson.has-customer .lcontrols {
-  left: 27%;
-  width: 40%;
+/* With Willa on screen (S3, S53) she stands at the right: the controls go on the counter front below her. */
+.lesson.has-willa .lcontrols {
+  top: 78%;
+  bottom: 1.6%;
 }
-.lcontrols.is-open {
-  left: 0;
-  width: 100%;
-  bottom: 4%;
+.lcontrols__stack {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: max(10px, 1.8cqh);
 }
 .lcontrols .btn {
   min-height: max(48px, 7cqh);
@@ -1037,13 +1139,26 @@
   min-height: max(52px, 8cqh);
   font-size: max(18px, 3cqh);
 }
-.lcontrols__action {
+.lcontrols__action,
+.lcontrols__check {
   animation: lpop-in 400ms var(--ease-spring) both;
 }
-.lcontrols__action.is-open {
+/* S53: Open Potion Café, centred on the counter front (no maths on screen). */
+.lopen {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4%;
+  display: flex;
+  justify-content: center;
+  z-index: 25;
+  pointer-events: none;
+}
+.lopen__btn.btn {
   min-height: max(56px, 9cqh);
   font-size: max(19px, 3.3cqh);
   padding: 0 max(24px, 4.4cqh);
+  animation: lpop-in 400ms var(--ease-spring) both;
 }
 .lcorner {
   position: absolute;
@@ -1061,6 +1176,11 @@
   animation: lpop-in 400ms var(--ease-spring) both;
 }
 .lfeedback {
+  position: absolute;
+  bottom: calc(100% + max(8px, 1.4cqh));
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 0.6em;
@@ -1080,66 +1200,77 @@
   background: var(--c-hint-bg);
 }
 
-/* Keypad: two rows on the counter front. */
+/* Keypad: a phone-style pad (1–9, ⌫ 0 ✓) on a painted wooden tray in the control column —
+   glossy gem keys, the rose delete and the gold Check (the game's toy buttons). */
 .keypad {
+  --key: max(46px, 8.2cqh);
   display: grid;
-  grid-template-columns: repeat(5, max(44px, 6.4cqh)) max(44px, 6.4cqh) max(64px, 11cqh);
-  grid-template-rows: repeat(2, max(44px, 6.4cqh));
-  grid-auto-flow: row;
-  gap: max(5px, 0.9cqh);
-  padding: max(6px, 1cqh);
-  border-radius: 1.8cqh;
-  background: rgba(30, 22, 52, 0.86);
-  border: 2px solid rgba(217, 182, 111, 0.75);
+  grid-template-columns: repeat(3, var(--key));
+  grid-auto-rows: var(--key);
+  gap: max(5px, 0.8cqh);
+  padding: max(8px, 1.6cqh);
+  border: 2.6cqh solid transparent;
+  border-image: var(--img-board) 62 fill / 2.6cqh stretch;
   animation: lpop-in 400ms var(--ease-out) both;
+  filter: drop-shadow(0 1cqh 1.4cqh rgba(12, 8, 30, 0.5));
 }
 .keypad__key {
   height: 100%;
-  border: 3px solid #1d1531;
-  border-radius: 1.1cqh;
-  background: linear-gradient(180deg, #fff8e8, #eedcb7);
-  box-shadow: 0 3px 0 #b08a57;
-  color: var(--c-ink);
-  font: 400 max(20px, 3.4cqh) / 1 var(--font-game);
-  transition: transform 100ms ease;
+  border: 0;
+  padding: 0;
+  background: var(--img-btn-round-teal) center / contain no-repeat;
+  color: #14122a;
+  font: 400 max(20px, 3.5cqh) / 1 var(--font-game);
+  text-shadow: 0 1px 0 rgba(220, 255, 248, 0.55);
+  cursor: pointer;
+  transition: transform 110ms var(--ease-out);
+}
+.keypad__key:hover:not(:disabled) {
+  transform: translateY(-1px) scale(1.05);
 }
 .keypad__key:active:not(:disabled) {
-  transform: translateY(2px);
+  transform: scale(0.9);
 }
 .keypad__key:disabled {
   opacity: 0.5;
+  filter: grayscale(0.6);
+  cursor: default;
 }
 .keypad__key:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
+  border-radius: 50%;
 }
 .keypad__key--del {
-  grid-column: 6;
-  grid-row: 1 / span 2;
-  font-family: var(--font-ui);
-  font-weight: 900;
+  background: var(--img-btn-rose) center / 100% 100% no-repeat;
+  color: #2a1030;
+  text-shadow: 0 1px 0 rgba(255, 230, 236, 0.7);
+  font: 900 max(20px, 3.2cqh) / 1 var(--font-ui);
 }
 .keypad__key--check {
-  grid-column: 7;
-  grid-row: 1 / span 2;
-  flex-direction: column;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4em;
-  background: linear-gradient(180deg, var(--gold-top), var(--gold-bottom));
-  box-shadow: 0 3px 0 var(--gold-lip);
-  color: #3a1f03;
-  font: 900 max(15px, 2.4cqh) / 1 var(--font-ui);
+  display: inline-grid;
+  place-items: center;
+  background: var(--img-btn-gold) center / 100% 100% no-repeat;
+  color: #2a1503;
+}
+.keypad__key--del:focus-visible,
+.keypad__key--check:focus-visible {
+  border-radius: 1.4cqh;
 }
 
 /* Choice buttons and number runes. */
+/* Word choices stack in the column; number runes sit in one row. */
 .lchoices {
   display: flex;
-  gap: max(12px, 2.4cqh);
+  flex-direction: column;
+  gap: max(12px, 2.2cqh);
 }
-.lchoice {
-  min-width: max(120px, 18cqh);
+.lchoices--runes {
+  flex-direction: row;
+  gap: max(8px, 1.6cqh);
+}
+.lchoice.btn {
+  min-width: max(150px, 24cqh);
 }
 .lrune {
   width: max(56px, 10cqh);
@@ -1240,90 +1371,301 @@
   z-index: 5;
 }
 
-/* Like / Unlike sort (S12). */
-.lsort {
+/* Like / Unlike swipe (S12, SwipeSort.tsx): the Unlike holder · the deck · the Like holder, all
+   painted (Figma AI). The counter is hidden on this screen and the swipe uses the whole width under
+   the top bar (the bottom row stays free for Next). Everything is sized from the holder height --hh,
+   so it always fits; the drag moves the top card through inline transforms. */
+.lesson.is-swipe .counter-wrap,
+.lesson.is-swipe .candles,
+.lesson.is-swipe .candle-glow {
+  opacity: 0;
+}
+.counter-wrap,
+.candles,
+.candle-glow {
+  transition: opacity 600ms ease;
+}
+.lesson.is-swipe .lmath {
+  left: 3%;
+  right: 3%;
+  bottom: calc(2.4% + max(48px, 7cqh) + max(8px, 1.4cqh));
+}
+.lmath__sort {
+  position: absolute;
+  inset: 0;
+}
+/* No controls here: the bottom row stays free for Next. The feedback chip is read out but not shown
+   (the card landing in its holder, or springing back with Willa's hint, is the feedback). */
+.lesson.is-swipe .lcontrols {
+  left: 0;
+  right: 0;
+  width: auto;
+  top: auto;
+  bottom: 2.4%;
+  height: max(48px, 7cqh);
+}
+.lesson.is-swipe .lfeedback {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* The holders and the deck fill the space between the top bar and the bottom row: as tall as that
+   space allows (--room, the height of .lmath here), never wider than the screen, spread evenly. */
+.lswipe {
+  --room: calc(100cqh - (2cqh + max(56px, 9cqh) + max(8px, 1.4cqh)) - (2.4cqh + max(48px, 7cqh) + max(8px, 1.4cqh)));
+  --hh: min(calc(var(--room) - 2cqh), 76cqh, 54cqw);
+  --cw: calc(var(--hh) * 0.577);
+  /* Two holders (0.506 × --hh wide each) and the card (0.577), with four equal spaces. */
+  --gap: max(16px, calc((94cqw - 1.589 * var(--hh)) / 4));
+  /* From the deck's centre to a holder's centre (the ghost's and the fling's reach). */
+  --reach: calc(0.5415 * var(--hh) + var(--gap));
   position: absolute;
   inset: 0;
   display: flex;
-  flex-direction: column;
-  gap: 3cqh;
-}
-.lsort__pile {
-  display: flex;
+  align-items: center;
   justify-content: center;
-  gap: max(8px, 1.8cqh);
-  min-height: max(64px, 11cqh);
+  gap: var(--gap);
 }
-.lsort__card {
+.lswipe__card {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 0.8cqh;
-  padding: 0.8cqh 1.4cqh;
-  border: 3px solid #d9a441;
-  border-radius: 1.6cqh;
-  background: linear-gradient(180deg, #fff8e8, #f1dfb9);
-  box-shadow: 0 0.5cqh 0 #8a6a2c, 0 1cqh 2cqh rgba(16, 10, 36, 0.4);
+  justify-content: center;
+  gap: 0.9cqh;
+  width: var(--cw);
+  aspect-ratio: 520 / 830;
+  padding: 0;
+  border: 0;
+  background: var(--img-lesson-card) center / 100% 100% no-repeat;
   color: var(--c-ink);
+  filter: drop-shadow(0 1cqh 1.4cqh rgba(12, 8, 30, 0.45));
+}
+.lswipe__card .fp {
+  font-size: max(20px, 5.2cqh);
+  padding: 0.4cqh 1cqh;
+  box-shadow: none;
+}
+.lswipe__and {
+  font: 900 max(14px, 3.4cqh) / 1 var(--font-ui);
+  color: #5a3f8a;
+}
+.lswipe__deck {
+  position: relative;
+  width: var(--cw);
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  flex: none;
+}
+.lswipe__deck > .lswipe__card {
+  grid-area: 1 / 1;
+}
+.lswipe__card--behind {
+  pointer-events: none;
+  transition: transform 320ms var(--ease-out);
+}
+.lswipe__card--b1 {
+  transform: translateY(1.6cqh) scale(0.96);
+  opacity: 0.92;
+}
+.lswipe__card--b2 {
+  transform: translateY(3.2cqh) scale(0.92);
+  opacity: 0.8;
+}
+.lswipe__card--top {
+  z-index: 2;
   touch-action: none;
   cursor: grab;
+  /* The rise uses translate / scale, never transform: the drag, the flight and the spring-back own
+     the card's transform, and an animation on it would stop their transitions. */
+  animation: lswipe-rise 320ms var(--ease-out) backwards;
 }
-.lsort__card .fp {
-  box-shadow: none;
-  font-size: max(14px, 2.6cqh);
-  padding: 0.3cqh 0.8cqh;
-}
-.lsort__card.is-held {
-  transform: translateY(-1cqh);
-  box-shadow: 0 0 0 3px #ffd66b, 0 1.4cqh 2cqh rgba(16, 10, 36, 0.5);
-}
-.lsort__card.is-dragging {
+.lswipe__card--top:active {
   cursor: grabbing;
-  z-index: 10;
-  position: relative;
 }
-.lsort__card:focus-visible {
+.lswipe__card--top[aria-disabled='true'] {
+  cursor: default;
+}
+.lswipe__card--top:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
+  border-radius: 2cqh;
 }
-.lsort__and {
-  font: 800 max(13px, 2.2cqh) / 1 var(--font-ui);
+@keyframes lswipe-rise {
+  from {
+    translate: 0 1.6cqh;
+    scale: 0.96;
+    opacity: 0.92;
+  }
 }
-.lsort__trays {
-  flex: 1;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 3cqh;
-  padding: 0 4cqh 1cqh;
+
+/* LIKE / UNLIKE stamps fade in as the card leans (--lean, -1 … 1, set while dragging). */
+.lswipe__stamp {
+  position: absolute;
+  top: 11%;
+  padding: 0.4cqh 1cqh;
+  border: max(3px, 0.5cqh) solid currentColor;
+  border-radius: 1cqh;
+  background: rgba(255, 250, 236, 0.92);
+  font: 900 max(13px, 2.5cqh) / 1 var(--font-ui);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
 }
-.lsort__tray {
+.lswipe__stamp--like {
+  left: 9%;
+  rotate: -12deg;
+  color: #17503b;
+  opacity: clamp(0, calc(var(--lean, 0) * 1.6), 1);
+}
+.lswipe__stamp--unlike {
+  right: 9%;
+  rotate: 12deg;
+  color: #7a1f2e;
+  opacity: clamp(0, calc(var(--lean, 0) * -1.6), 1);
+}
+/* The ghost hint: a see-through copy of the card glides into the Like holder, then into the Unlike
+   holder, and again, until the learner touches the card (then only after a long pause on a card). */
+.lswipe__ghost {
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  filter: drop-shadow(0 0 1.6cqh rgba(255, 236, 170, 0.9));
+  animation: lswipe-ghost 4200ms ease-in-out 1200ms infinite;
+}
+.lswipe[data-touched='true'] .lswipe__ghost {
+  animation-delay: 7000ms;
+}
+.lswipe[data-drag='true'] .lswipe__ghost {
+  visibility: hidden;
+  animation: none;
+}
+@keyframes lswipe-ghost {
+  0%,
+  6% {
+    opacity: 0;
+    transform: none;
+  }
+  12% {
+    opacity: 0.55;
+    transform: translateX(calc(var(--reach) * 0.08)) rotate(1deg);
+  }
+  38% {
+    opacity: 0.45;
+    transform: translateX(var(--reach)) rotate(8deg) scale(0.5);
+  }
+  44%,
+  56% {
+    opacity: 0;
+    transform: translateX(var(--reach)) rotate(8deg) scale(0.5);
+  }
+  57% {
+    opacity: 0;
+    transform: none;
+  }
+  62% {
+    opacity: 0.55;
+    transform: translateX(calc(var(--reach) * -0.08)) rotate(-1deg);
+  }
+  88% {
+    opacity: 0.45;
+    transform: translateX(calc(var(--reach) * -1)) rotate(-8deg) scale(0.5);
+  }
+  94%,
+  100% {
+    opacity: 0;
+    transform: translateX(calc(var(--reach) * -1)) rotate(-8deg) scale(0.5);
+  }
+}
+/* A painted holder (node 67:2): its name on the parchment ribbon across the top, its collection in
+   the velvet well. It lights up while the card leans its way. */
+.lswipe__holder {
+  position: relative;
+  flex: none;
+  height: var(--hh);
+  aspect-ratio: 487 / 962;
+  background: var(--img-lesson-holder-like) center / 100% 100% no-repeat;
+  filter: drop-shadow(0 1cqh 1.6cqh rgba(12, 8, 30, 0.5));
+  transition: scale 220ms var(--ease-out);
+}
+.lswipe__holder--unlike {
+  background-image: var(--img-lesson-holder-unlike);
+}
+.lswipe[data-lean='like'] .lswipe__holder--like,
+.lswipe[data-lean='unlike'] .lswipe__holder--unlike {
+  scale: 1.05;
+  filter: drop-shadow(0 0 2cqh rgba(255, 214, 107, 0.95));
+}
+/* The collection: each filed pair is a painted landscape tile (ui/lesson-tile), stacked straight
+   down the well from the top, so every pair stays in view and nothing leaves the velvet. Sized
+   from --hh like the rest; three fit, and from a fifth child (four tiles + the landing spot) they
+   overlap a little. */
+.lswipe__well {
+  position: absolute;
+  top: 12.7%;
+  bottom: 9.9%;
+  left: 9.9%;
+  right: 10.3%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1.2cqh;
-  padding: 1.2cqh;
-  border-radius: 2cqh;
-  border: 3px dashed rgba(240, 215, 156, 0.8);
-  background: rgba(23, 20, 42, 0.72);
+  gap: calc(var(--hh) * 0.022);
+  padding-top: calc(var(--hh) * 0.022);
 }
-.lsort__tray.is-ready {
-  border-style: solid;
-  border-color: #ffd66b;
+.lswipe__well:has(> :nth-child(5)) > * + * {
+  margin-top: calc(var(--hh) * -0.07);
 }
-.lsort__tray-btn.btn {
-  min-height: max(44px, 6.4cqh);
-  min-width: max(120px, 18cqh);
-  font-size: max(16px, 2.6cqh);
-}
-.lsort__placed {
-  display: flex;
-  flex-wrap: wrap;
+.lswipe__tile {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
-  gap: 1cqh;
+  gap: calc(var(--hh) * 0.012);
+  width: 94%;
+  aspect-ratio: 520 / 211;
+  background: var(--img-lesson-tile) center / 100% 100% no-repeat;
+  filter: drop-shadow(0 0.6cqh 0.8cqh rgba(12, 8, 30, 0.45));
+  animation: lswipe-unfold 340ms var(--ease-out) both;
 }
-.lsort__card--placed {
-  cursor: default;
-  scale: 0.85;
-  animation: lpop-in 350ms var(--ease-spring) both;
+/* The flying card lands as a small portrait card as tall as the tile (about a quarter of its
+   width); the tile opens out from there. */
+@keyframes lswipe-unfold {
+  from {
+    transform: scaleX(0.26);
+  }
+}
+.lswipe__tile .fp {
+  font-size: max(12px, calc(var(--hh) * 0.046));
+  padding: calc(var(--hh) * 0.004) calc(var(--hh) * 0.012);
+  border-radius: calc(var(--hh) * 0.012);
+  box-shadow: none;
+}
+.lswipe__tile .lswipe__and {
+  font-size: max(11px, calc(var(--hh) * 0.034));
+}
+.lswipe__tile--land {
+  visibility: hidden;
+  animation: none;
+}
+/* The name on the parchment ribbon across the top, in the velvet's own colour. */
+.lswipe__plate {
+  position: absolute;
+  top: 1.3%;
+  height: 8.2%;
+  left: 18%;
+  right: 18%;
+  display: grid;
+  place-items: center;
+  color: #0b4f5c;
+  font: 900 max(15px, calc(var(--hh) * 0.048)) / 1 var(--font-ui);
+  white-space: nowrap;
+}
+.lswipe__holder--unlike .lswipe__plate {
+  color: #8a1538;
 }
 
 /* Factor runes (S44–S48). */
@@ -1426,6 +1768,8 @@
 }
 
 /* ---------------------------------------------------------------- S52 knowledge cards */
+/* The card in the maths column under the top bar, Collect in the control column, and the
+   collection shelf (seven card slots) on the counter front. No character. */
 .lrecall {
   position: absolute;
   inset: 0;
@@ -1435,37 +1779,10 @@
   position: absolute;
   inset: 0;
 }
-/* Willa's own sprite behind the card, clipped above the card's middle: head and hat only. */
-.lrecall__peek {
-  position: absolute;
-  left: 40%;
-  top: 0;
-  width: 34cqw;
-  height: 46%;
-  translate: -50% 0;
-  overflow: hidden;
-  z-index: 1;
-}
-.lrecall__rise {
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  width: 0;
-  height: 100%;
-  transform: translateY(100%);
-  transition: transform 500ms var(--ease-out);
-}
-.lrecall__rise.is-up {
-  transform: none;
-}
-.lrecall__willa {
-  left: 0;
-  bottom: -8cqh;
-}
 .lrecall__card {
   position: absolute;
-  left: 40%;
-  top: 31%;
+  left: calc((var(--lm-x) + 100% - var(--lm-r)) / 2);
+  top: calc(var(--top) + 1cqh);
   width: 44cqw;
   aspect-ratio: 560 / 364;
   translate: -50% 0;
@@ -1481,9 +1798,6 @@
 .lrecall__card.is-materialise {
   animation: lcard-in 600ms var(--ease-spring) both;
 }
-.lrecall__card.is-collect {
-  animation: lcard-fly 850ms cubic-bezier(0.5, 0, 0.3, 1) both;
-}
 @keyframes lcard-in {
   from {
     opacity: 0;
@@ -1492,12 +1806,6 @@
   to {
     opacity: 1;
     transform: none;
-  }
-}
-@keyframes lcard-fly {
-  to {
-    opacity: 0.2;
-    transform: translate(-31cqw, 36cqh) scale(0.12) rotate(-10deg);
   }
 }
 .lrecall__title {
@@ -1525,11 +1833,13 @@
   align-items: flex-end;
   gap: 1.2cqh;
 }
-.lrecall__eq .lboard {
+/* .lesson in front: S52 has no tubes in the row, so the screen is is-board-only, whose large board
+   font must not reach the card's equation. */
+.lesson .lrecall__eq .lboard {
   border: 0;
   border-image: none;
   padding: 0;
-  font-size: max(14px, 3.3cqh);
+  font-size: max(14px, 4.4cqh);
   gap: 0.9cqh;
 }
 .lrecall__rule {
@@ -1547,75 +1857,108 @@
 }
 .lrecall__collect {
   position: absolute;
-  left: 40%;
-  bottom: 3.6%;
-  translate: -50% 0;
+  right: calc(2.5% + var(--side-w) / 2);
+  top: calc((var(--top) + 74.5%) / 2);
+  translate: 50% -50%;
   min-height: max(48px, 7.4cqh);
   font-size: max(16px, 2.8cqh);
   padding: 0 max(22px, 4cqh);
   z-index: 3;
+  animation: lpop-in 400ms var(--ease-spring) both;
 }
-.lrecall__card.is-collect ~ .lrecall__collect,
-.lrecall__card.is-lower ~ .lrecall__collect {
+.lrecall__card.is-collect ~ .lrecall__collect {
   opacity: 0;
-  transition: opacity 300ms ease;
+  transition: opacity 250ms ease;
 }
-
-/* The collection tray: painted plaque + a painted card face per slot. */
-.lbook {
+/* The collection shelf: a slot per card. Empty slots are dashed outlines with their number; a
+   collected card stays in its slot (the painted card face, number and title); the next card's
+   slot glows. All seven: the whole shelf glows. */
+.lrecall__shelf {
   position: absolute;
-  left: 2.4%;
+  left: var(--lm-x);
+  right: var(--lm-r);
+  top: 76.5%;
   bottom: 3%;
-  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: max(6px, 1.4cqh);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  z-index: 1;
+}
+.lrecall__slot {
+  position: relative;
+  height: 100%;
+  max-height: 19cqh;
+  aspect-ratio: 520 / 830;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.6cqh;
+  justify-content: flex-start;
+  gap: 0.4cqh;
+  padding: 1.6cqh 0.6cqh 0;
+  border: max(2px, 0.3cqh) dashed rgba(246, 235, 216, 0.55);
+  border-radius: 1.2cqh;
+  background: rgba(23, 16, 40, 0.55);
+  color: #f6ebd8;
+  text-align: center;
 }
-.lbook__slots {
-  display: flex;
-  gap: 0.5cqh;
+.lrecall__slot.is-next {
+  border-style: solid;
+  border-color: #ffd66b;
+  filter: drop-shadow(0 0 1.2cqh rgba(255, 214, 107, 0.8));
 }
-.lbook__slot {
-  width: 3.4cqh;
-  aspect-ratio: 560 / 364;
-  background: var(--img-card-front) center / 100% 100% no-repeat;
-  opacity: 0.28;
-  filter: grayscale(1);
-  transition: opacity 400ms ease;
+.lrecall__slot.is-collected {
+  border: 0;
+  background: var(--img-lesson-card) center / 100% 100% no-repeat;
+  color: var(--c-ink);
+  filter: drop-shadow(0 0.6cqh 0.8cqh rgba(12, 8, 30, 0.5));
+  animation: lslot-in 420ms var(--ease-spring) both;
 }
-.lbook__slot.is-in {
-  opacity: 1;
-  filter: none;
-  animation: lpop-in 400ms var(--ease-spring) both;
+@keyframes lslot-in {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
 }
-.lbook__plate {
-  display: flex;
-  align-items: baseline;
-  gap: 1cqh;
-  padding: 1.1cqh 2.8cqh 1.3cqh;
-  background: var(--img-plaque) center / 100% 100% no-repeat;
-  color: #fffdf7;
-  text-shadow: 0 2px 0 #3a1f03;
+.lrecall.is-complete .lrecall__slot.is-collected {
+  filter: drop-shadow(0 0 1.2cqh rgba(255, 214, 107, 0.95));
 }
-.lbook__label {
-  font: 700 max(12px, 2cqh) / 1 var(--font-display);
+.lrecall__slot-num {
+  font: 400 max(16px, 3.4cqh) / 1 var(--font-game);
 }
-.lbook__count {
-  font: 400 max(14px, 2.6cqh) / 1 var(--font-game);
-  animation: lpop-in 400ms var(--ease-spring) both;
+.lrecall__slot.is-collected .lrecall__slot-num {
+  color: #6a2fc0;
 }
-.lbook.is-catching .lbook__plate {
-  animation: lbook-catch 850ms ease both;
+.lrecall__slot-title {
+  font: 800 max(9px, 1.5cqh) / 1.15 var(--font-ui);
+  overflow-wrap: anywhere;
 }
-@keyframes lbook-catch {
-  70% { transform: none; }
-  85% { transform: scale(1.08); }
-  100% { transform: none; }
-}
-.lbook.is-closed .lbook__plate {
-  box-shadow: 0 0 0 3px rgba(255, 214, 107, 0.85), 0 0 2cqh rgba(255, 214, 107, 0.7);
-  border-radius: 1.4cqh;
+/* Too small to read on a phone: the number shows which card it is (the title is in its label). */
+/* Short (phone) worlds: the card starts right under the top bar and is a little wider (so taller,
+   and the rule fits on one line); tighter gaps leave room for tubes and equation on two rows. */
+@container world (max-height: 520px) {
+  .lrecall__card {
+    top: var(--top);
+    width: 49cqw;
+    gap: 0.6cqh;
+    padding: 6.2cqh 2.6cqw 2.4cqh;
+  }
+  .lrecall__visual {
+    row-gap: 0.6cqh;
+  }
+  .lesson .lrecall__eq .lboard {
+    font-size: max(14px, 3.3cqh);
+  }
+  .lrecall__slot-title {
+    display: none;
+  }
+  .lrecall__slot {
+    justify-content: center;
+    padding-top: 0;
+  }
 }
 
 /* ---------------------------------------------------------------- S53: open the café */
@@ -1629,9 +1972,6 @@
   box-shadow: 0 0 0 3px rgba(255, 214, 107, 0.9), 0 0 4cqh rgba(255, 214, 107, 0.6);
   animation: lglow 1.2s ease-in-out infinite;
   z-index: 1;
-}
-.lesson-jug {
-  animation: lw-in 700ms var(--ease-out) both;
 }
 
 /* ---------------------------------------------------------------- phones held upright */

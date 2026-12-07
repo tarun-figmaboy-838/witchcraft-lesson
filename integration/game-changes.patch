@@ -1,18 +1,76 @@
+diff --git a/design/art/pipeline/process-art.mjs b/design/art/pipeline/process-art.mjs
+index f39741d..f682c0e 100644
+--- a/design/art/pipeline/process-art.mjs
++++ b/design/art/pipeline/process-art.mjs
+@@ -131,6 +131,21 @@ const JOBS = [
+   { kind: 'layer', src: 'door.png', keys: ['green'], out: 'scene/door', maxWidth: 520 },
+   { kind: 'objects', src: 'props-interior.png', keys: ['magenta'], dir: 'scene', names: ['lantern', 'shelf', 'cauldron', 'candles'] },
+   { kind: 'layer', src: 'jug-glass.png', keys: ['green'], out: 'ui/jug-glass', maxWidth: 520, glass: true, neutral: true, despill: true },
++  // Workshop lesson (Figma AI, gpt-image-2.5-flare, node 64:2): a flat 2D measuring vessel seen from
++  // the front, straight walls and no marks (equal heights hold equal amounts, so the parts drawn in
++  // code are exact). Not glass-keyed: it is drawn behind the potion and its pale inside is the empty part.
++  { kind: 'layer', src: 'lesson-tube-2d.png', keys: ['green'], out: 'ui/lesson-tube', maxWidth: 520, despill: true },
++  // The tube's own painted shine (the white streak on its glass), lifted out as colour + transparency
++  // so it can be drawn OVER the potion (screen-blended): the glass stays in front of what it holds.
++  // Only inside the walls (the liquid box, fractions of the painting), whiter than the glass's inside.
++  { kind: 'shine', src: 'lesson-tube-2d.png', from: 'ui/lesson-tube', out: 'ui/lesson-tube-shine', box: [0.087, 0.04, 0.913, 0.955] },
++  // The like / unlike swipe (S12): the two card holders, name ribbon on top (node 67:2; rose velvet =
++  // unlike, teal = like) and the portrait card the pairs are written on (65:3).
++  { kind: 'objects', src: 'lesson-holders-top.png', keys: ['green'], dir: 'ui', names: ['lesson-holder-unlike', 'lesson-holder-like'], despill: true },
++  { kind: 'layer', src: 'lesson-card.png', keys: ['green'], out: 'ui/lesson-card', maxWidth: 520, despill: true },
++  // The swipe's collected-card tile (S12): the same parchment and gold, landscape, so a filed pair
++  // reads at a glance in its holder.
++  { kind: 'layer', src: 'lesson-tile.png', keys: ['green'], out: 'ui/lesson-tile', maxWidth: 520, despill: true },
+   { kind: 'objects', src: 'ui-items.png', keys: ['magenta'], dir: 'ui', names: ['coin', '_flask', '_label'] },
+   { kind: 'layer', src: 'moon.png', keys: ['black'], out: 'sky/moon', maxWidth: 512 },
+   { kind: 'objects', src: 'clouds.png', keys: ['green'], dir: 'sky', names: ['cloud-a', 'cloud-b', 'cloud-c', 'cloud-d'], despill: true },
+@@ -1112,6 +1127,26 @@ async function run() {
+       console.log(`✓ split ${job.from}`);
+       continue;
+     }
++    if (job.kind === 'shine') {
++      // White, with alpha = how much brighter than the pale glass (min channel ≈ 207) a pixel is.
++      const file = path.join(OUT, `${job.from}.webp`);
++      const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
++      const out = Buffer.alloc(info.width * info.height * 4);
++      const [bx0, by0, bx1, by1] = job.box;
++      for (let y = Math.round(info.height * by0); y < Math.round(info.height * by1); y += 1) {
++        for (let x = Math.round(info.width * bx0); x < Math.round(info.width * bx1); x += 1) {
++          const i = (y * info.width + x) * 4;
++          const lift = Math.min(data[i], data[i + 1], data[i + 2]) - 212;
++          if (data[i + 3] < 200 || lift <= 0) continue;
++          out[i] = out[i + 1] = out[i + 2] = 255;
++          out[i + 3] = Math.min(255, Math.round((lift / (255 - 212)) * 255));
++        }
++      }
++      await sharp(out, { raw: { width: info.width, height: info.height, channels: 4 } }).webp({ quality: 90, alphaQuality: 100 }).toFile(path.join(OUT, `${job.out}.webp`));
++      manifest.layers[job.out] = { src: `assets/art/${job.out}.webp`, width: info.width, height: info.height };
++      console.log(`✓ shine ${job.out}`);
++      continue;
++    }
+     if (job.kind === 'mask') {
+       // The bottle's liquid: light, unsaturated, opaque pixels in the bulb (below the neck).
+       const file = path.join(OUT, `${job.from}.webp`);
 diff --git a/docs/IMPLEMENTATION_HANDOFF.md b/docs/IMPLEMENTATION_HANDOFF.md
-index 193b1ad..0e9c8ea 100644
+index 193b1ad..3e7c1e7 100644
 --- a/docs/IMPLEMENTATION_HANDOFF.md
 +++ b/docs/IMPLEMENTATION_HANDOFF.md
-@@ -16,9 +16,15 @@ and invariants: [CLAUDE.md](../CLAUDE.md). Rules: [GAME_RULES.md](GAME_RULES.md)
+@@ -16,9 +16,20 @@ and invariants: [CLAUDE.md](../CLAUDE.md). Rules: [GAME_RULES.md](GAME_RULES.md)
     timeline in `content/intro.ts`): 3D painted forest, all eight monsters walk to the café, the
     door opens, a half-cylinder first-person house tour, then Willa's glitter entrance and the
     broken-scoop gag.
 -3. **Tutorial** (`TutorialScene.tsx`, script in `content/tutorial.ts`): runs by itself; each line
 +3. **Workshop lesson** (S3–S53 with S24A and S51A; `LessonScene.tsx`, content in
 +   `content/lessonSteps.ts` and `content/lesson.ts`; details in [LESSON.md](LESSON.md)): Willa
-+   teaches fractions in the café with calibrated equal-part tubes — like/unlike, adding, more than
-+   one whole, subtracting, missing amounts, equivalent fractions, lowest terms — then seven
-+   knowledge cards fly into her spellbook and "Open Potion Café" hands off to the tutorial.
-+   Voiced, captioned, pausable, skippable; never touches coins or orders.
++   teaches fractions in the café with a calibrated flat 2D measuring vessel (painted for the
++   lesson) — like/unlike (a swipe deck: cards fly into Like / Unlike holders and stay there as a
++   collection; a ghost card shows the move), adding, more than one whole, subtracting, missing
++   amounts, equivalent fractions, lowest terms — then seven knowledge cards and "Open Potion Café"
++   hand off to the tutorial. Her words are in a narration box in the top bar; she is on screen
++   only in S3 and S53. The seven knowledge cards fill a collection shelf. Answers go in through a
++   toy-button keypad, choices and runes in one control column at the right. Voiced, captioned,
++   pausable; it cannot be skipped (only the portrait rotate notice offers a way on), so every new
++   game runs it; never touches coins or orders.
 +4. **Tutorial** (`TutorialScene.tsx`, script in `content/tutorial.ts`): runs by itself; each line
     pops in word by word with Willa's voice clip; practice makes 1/4 cup with Add, Remove and Undo.
 -4. **Café** (`CafeScene.tsx`, `world/CafeWorld.tsx`): eight orders. Customers walk in through the
@@ -20,7 +78,7 @@ index 193b1ad..0e9c8ea 100644
     door (bubble and voice wait until they are drawn and at the counter) and leave showing their
     back-view walk. Instead of the jug, the order's portion bottles stand on the counter like a café
     display (`PortionLineup.tsx`, no labels — each has its card's colour): when a customer has come
-@@ -29,7 +35,7 @@ and invariants: [CLAUDE.md](../CLAUDE.md). Rules: [GAME_RULES.md](GAME_RULES.md)
+@@ -29,7 +40,7 @@ and invariants: [CLAUDE.md](../CLAUDE.md). Rules: [GAME_RULES.md](GAME_RULES.md)
     sloshing, draining), a glittering gravity-arc stream that lands on the jug's live surface; a pour
     past one cup fills the first jug, then the second (`pourPlan`). Undo changes the level at once.
     Correct serve: the layers swirl into one potion, the monster drinks, a magic aura and sparkles.
@@ -29,7 +87,7 @@ index 193b1ad..0e9c8ea 100644
     timeline and words in `content/ending.ts`, acting in `ending/acting.ts`): outside the café at
     night (the intro's 3D world). Front view: the door opens, full-body Willa steps onto the
     doorstep and thanks the player, then the customers (the camera pulls back on the cheer). Back
-@@ -68,6 +74,7 @@ and invariants: [CLAUDE.md](../CLAUDE.md). Rules: [GAME_RULES.md](GAME_RULES.md)
+@@ -68,6 +79,7 @@ and invariants: [CLAUDE.md](../CLAUDE.md). Rules: [GAME_RULES.md](GAME_RULES.md)
  | Orders, card colours, customers | `src/content/orders.ts`, `src/content/characters.ts` |
  | Words (requests, hints, narration) | `src/content/dialogue.ts`, `intro.ts`, `tutorial.ts` |
  | Voice-over lines → clips | `src/content/voice.ts`, then `npm run assets:voice` |
@@ -37,21 +95,65 @@ index 193b1ad..0e9c8ea 100644
  | Phase timings | `src/content/timings.ts` (pour 3.6 s, order 2.6 s, serve 2.2 s, success 2.8 s) |
  | Ending (lines, shots, beats, crowd spots, tag words) | `src/content/ending.ts` (voice slots follow the clip lengths) |
  | Screen jump for testing (`?dev=1`) | `src/app/DevJump.tsx` → the `DEV_JUMP` action in `src/game/reducer.ts` |
-@@ -290,6 +297,12 @@ redeploy never shows stale art; versioned files are cached for a year (`vercel.j
+@@ -290,6 +302,15 @@ redeploy never shows stale art; versioned files are cached for a year (`vercel.j
  
  ## Known limits
  
 +- **Workshop lesson:** its voice clips (Kokoro) were checked for words and lengths, not listened
 +  to in a browser. A phone held upright gets a rotate notice instead of a portrait layout. The
 +  level picker's bands are thinner than 44 px on small screens; the ± steppers (≥ 48 px) and arrow
-+  keys are the alternative. The spellbook is assembled from the painted plaque and card faces (no
-+  painted book yet). With captions off the bubble still shows while the voice is muted or off.
++  keys are the alternative. On phone-sized screens the answer slots are drawn 40 px tall (their tap
++  areas are 48 px or more). The number runes (S48) are drawn in CSS, not painted yet. The
++  S12 swipe has no tap alternative (by request); its keyboard alternative is → / ← on the card.
++  The lesson has no skip, so every new game (Play, Play again, a refresh) runs the whole lesson. With captions off the narration box still shows while the
++  voice is muted or off.
 +
  - **Ending:** the eight customers and Willa are canvas-rigged billboards whose textures refresh
    every frame (the crowd at 30 fps, 12 fps on Quality: low): smooth on a desktop GPU, but check a
    real phone. Kokoro reads "Bzzt", "Awooo" and "achoo" in a synthetic way; replace those clips with
+diff --git a/public/assets/art/manifest.json b/public/assets/art/manifest.json
+index 48c6f0b..384cb09 100644
+--- a/public/assets/art/manifest.json
++++ b/public/assets/art/manifest.json
+@@ -911,6 +911,36 @@
+       "src": "assets/art/title/logo-s.webp",
+       "width": 1100,
+       "height": 524
++    },
++    "ui/lesson-tube": {
++      "src": "assets/art/ui/lesson-tube.webp",
++      "width": 502,
++      "height": 1190
++    },
++    "ui/lesson-holder-unlike": {
++      "src": "assets/art/ui/lesson-holder-unlike.webp",
++      "width": 487,
++      "height": 961
++    },
++    "ui/lesson-card": {
++      "src": "assets/art/ui/lesson-card.webp",
++      "width": 520,
++      "height": 830
++    },
++    "ui/lesson-holder-like": {
++      "src": "assets/art/ui/lesson-holder-like.webp",
++      "width": 487,
++      "height": 962
++    },
++    "ui/lesson-tile": {
++      "src": "assets/art/ui/lesson-tile.webp",
++      "width": 520,
++      "height": 211
++    },
++    "ui/lesson-tube-shine": {
++      "src": "assets/art/ui/lesson-tube-shine.webp",
++      "width": 502,
++      "height": 1190
+     }
+   }
+ }
 diff --git a/public/assets/audio/vo/manifest.json b/public/assets/audio/vo/manifest.json
-index e67f006..b175d34 100644
+index e67f006..22a291e 100644
 --- a/public/assets/audio/vo/manifest.json
 +++ b/public/assets/audio/vo/manifest.json
 @@ -3569,5 +3569,2520 @@
@@ -528,17 +630,17 @@ index e67f006..b175d34 100644
 +  "ls-s12how": {
 +    "speaker": "willa",
 +    "voice": "af_heart",
-+    "duration": 3.85,
-+    "text": "Drag a pair onto a tray, or tap a pair and then a tray.",
-+    "spoken": "Drag a pair onto a tray, or tap a pair and then a tray.",
++    "duration": 3.25,
++    "text": "Swipe a pair right for like, or left for unlike.",
++    "spoken": "Swipe a pair right for like, or left for unlike.",
 +    "speech": [
 +      [
-+        0.32,
-+        1.54
++        0.28,
++        1.57
 +      ],
 +      [
-+        1.83,
-+        3.34
++        1.85,
++        2.78
 +      ]
 +    ]
 +  },
@@ -2617,7 +2719,7 @@ index 7245288..8c65503 100644
        return <TutorialScene />;
      case 'complete':
 diff --git a/src/app/DevJump.tsx b/src/app/DevJump.tsx
-index 3aa761b..f11bfeb 100644
+index 3aa761b..4bb9e8a 100644
 --- a/src/app/DevJump.tsx
 +++ b/src/app/DevJump.tsx
 @@ -4,7 +4,7 @@
@@ -2647,10 +2749,11 @@ index 3aa761b..f11bfeb 100644
    const jump = (target: DevJumpTarget) => {
      dispatch({ type: 'DEV_JUMP', target });
      setOpen(false);
-@@ -33,6 +44,18 @@ export function DevJump() {
+@@ -33,7 +44,19 @@ export function DevJump() {
            <button type="button" onClick={() => jump({ screen: 'intro' })}>
              Intro
            </button>
+-          <button type="button" onClick={() => jump({ screen: 'tutorial' })}>
 +          <button type="button" onClick={() => setLessonOpen((o) => !o)} aria-expanded={lessonOpen} data-testid="dev-lesson">
 +            Lesson {lessonOpen ? '▾' : '▸'}
 +          </button>
@@ -2663,9 +2766,10 @@ index 3aa761b..f11bfeb 100644
 +              ))}
 +            </div>
 +          )}
-           <button type="button" onClick={() => jump({ screen: 'tutorial' })}>
++          <button type="button" onClick={() => jump({ screen: 'tutorial' })} data-testid="dev-tutorial">
              Tutorial
            </button>
+           {Array.from({ length: ORDER_COUNT }, (_, i) => (
 diff --git a/src/audio/vo.ts b/src/audio/vo.ts
 index 08e5133..42dd1af 100644
 --- a/src/audio/vo.ts
@@ -2889,6 +2993,22 @@ index f8e82e8..99c6470 100644
      tutorialDone: false,
      resumePhase: null,
      settings,
+diff --git a/src/main.tsx b/src/main.tsx
+index c18d080..c4991b6 100644
+--- a/src/main.tsx
++++ b/src/main.tsx
+@@ -28,6 +28,11 @@ document.documentElement.style.setProperty('--img-card-front', cssAssetUrl('asse
+ // Painted UI kit (Figma AI): equation board, tags, coin plaque, potion texture.
+ for (const [name, file] of [
+   ['board', 'ui/board'],
++  ['lesson-card', 'ui/lesson-card'],
++  ['lesson-tube-shine', 'ui/lesson-tube-shine'],
++  ['lesson-tile', 'ui/lesson-tile'],
++  ['lesson-holder-like', 'ui/lesson-holder-like'],
++  ['lesson-holder-unlike', 'ui/lesson-holder-unlike'],
+   ['tag', 'ui/tag'],
+   ['plaque', 'ui/plaque'],
+   ['potion-texture', 'fx/potion-texture'],
 diff --git a/src/scenes/world/CafeWorld.tsx b/src/scenes/world/CafeWorld.tsx
 index 318965c..43ca6a4 100644
 --- a/src/scenes/world/CafeWorld.tsx
@@ -2928,29 +3048,45 @@ index e5ac3b2..1e2a8c5 100644
 +.devjump__grid { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
 +.devjump .devjump__grid button { min-width: 0; min-height: 40px; padding: 0 2px; text-align: center; font-size: 0.78rem; }
 diff --git a/tests/e2e/journey.spec.ts b/tests/e2e/journey.spec.ts
-index acc93f0..7723a5a 100644
+index acc93f0..e5d6b57 100644
 --- a/tests/e2e/journey.spec.ts
 +++ b/tests/e2e/journey.spec.ts
-@@ -34,6 +34,7 @@ async function startGame(page: Page) {
-   await page.goto('/');
+@@ -30,10 +30,17 @@ async function tap(locator: Locator) {
+   await locator.click();
+ }
+ 
++/**
++ * The real title and intro, then past the lesson: it has no skip (it is the game's teaching, walked
++ * through in lesson.spec.ts), so these café tests jump to the tutorial with the ?dev=1 menu.
++ */
+ async function startGame(page: Page) {
+-  await page.goto('/');
++  await page.goto('/?dev=1');
    await tap(page.getByTestId('start'));
    await tap(page.getByTestId('skip-intro'));
-+  await tap(page.getByTestId('skip-lesson'));
++  await expect(page.getByTestId('lesson')).toBeVisible();
++  await tap(page.getByTestId('dev-jump'));
++  await tap(page.getByTestId('dev-tutorial'));
    await tap(page.getByTestId('skip-tutorial'));
    await expect(page.getByTestId('cafe')).toBeVisible();
  }
 diff --git a/tests/unit/contrast.test.ts b/tests/unit/contrast.test.ts
-index c82d078..f940a50 100644
+index c82d078..50cc5c5 100644
 --- a/tests/unit/contrast.test.ts
 +++ b/tests/unit/contrast.test.ts
-@@ -51,6 +51,21 @@ const PAIRS: ReadonlyArray<readonly [string, string, string, number]> = [
+@@ -51,6 +51,35 @@ const PAIRS: ReadonlyArray<readonly [string, string, string, number]> = [
    ['rose button label (worst case)', '#1d1531', '#f74053', 4.5],
    ['parchment button label', '#1d1531', '#f0cfab', 4.5],
    ['plum button label', '#fffaf0', '#8b52a3', 4.5],
 +  // Workshop lesson (src/styles/lesson.css).
-+  ['lesson keypad key / answer card / fraction plate', '#221c33', '#eedcb7', 4.5],
-+  ['lesson answer box', '#221c33', '#fffdf7', 4.5],
-+  ['lesson keypad Check (gold, darkest face)', '#3a1f03', '#e2a53b', 4.5],
++  ['lesson answer card / fraction plate', '#221c33', '#eedcb7', 4.5],
++  ['lesson keypad digit on painted teal gem (lightest face)', '#14122a', '#39928f', 4.5],
++  ['lesson keypad delete on painted rose (lightest face)', '#2a1030', '#fe6675', 4.5],
++  ['lesson keypad Check on painted gold (lightest face)', '#2a1503', '#fed121', 4.5],
++  ['lesson answer slot digit (cream blank)', '#221c33', '#fff4dc', 4.5],
++  ['lesson answer slot wrong digit (cream blank)', '#a3123a', '#fff4dc', 4.5],
++  ['lesson answer slot dashed outline (non-text)', '#7b4bc4', '#fff4dc', 3],
++  ['lesson active slot outline and cursor (non-text)', '#6a2fc0', '#fffaf0', 3],
 +  ['lesson level stepper / Next (plum, lightest face)', '#fffaf0', '#8b52a3', 4.5],
 +  ['lesson number rune (large text, lightest face)', '#fffdf7', '#3f8f88', 3],
 +  ['lesson feedback: correct', '#23664a', '#dcf1e2', 4.5],
@@ -2961,7 +3097,16 @@ index c82d078..f940a50 100644
 +  ['lesson plaque text on painted wood (lightest)', '#fffdf7', '#9f633f', 4.5],
 +  ['lesson chapter / order text on painted scroll (darkest)', '#3a2760', '#e3c39a', 4.5],
 +  ['lesson chapter number on painted scroll (darkest)', '#6b4d12', '#e3c39a', 4.5],
-+  ['lesson highlighted number', '#3b1f6e', '#ffd66b', 4.5],
++  ['lesson highlighted number (magic glow) on a plate', '#6a1fc8', '#eedcb7', 4.5],
++  ['lesson swipe stamp LIKE on its parchment', '#17503b', '#f1e3c6', 4.5],
++  ['lesson swipe stamp UNLIKE on its parchment', '#7a1f2e', '#f1e3c6', 4.5],
++  ['lesson swipe "&" on the painted card face (darkest)', '#5a3f8a', '#e3c39a', 4.5],
++  ['lesson swipe holder name, Like, on its parchment ribbon (darkest)', '#0b4f5c', '#f7dfb0', 4.5],
++  ['lesson swipe holder name, Unlike, on its parchment ribbon (darkest)', '#8a1538', '#f7dfb0', 4.5],
++  ['lesson swipe hint on its dark chip', '#f6ebd8', '#2e2445', 4.5],
++  ['lesson collection: card number on a collected card', '#6a2fc0', '#f9e6c1', 4.5],
++  ['lesson collection: card title on a collected card', '#221c33', '#f9e6c1', 4.5],
++  ['lesson collection: number in an empty slot (lightest dimmed wall)', '#f6ebd8', '#3a3048', 4.5],
  ];
  
  describe('colour contrast (WCAG AA)', () => {

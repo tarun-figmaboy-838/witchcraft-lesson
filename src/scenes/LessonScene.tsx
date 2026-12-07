@@ -18,11 +18,9 @@ import { DEV_MODE } from '../app/DevJump';
 import { SpeechBubble } from '../components/GameUi';
 import { Icon } from '../components/Icon';
 import { magicBurst, sparkleBurst } from '../components/MagicFx';
-import { PotionJug } from '../components/PotionJug';
 import type { Expression, Motion } from '../components/CharacterSprite';
 import { LESSON_CHAPTERS, LESSON_LABELS, lessonLine } from '../content/lesson';
 import { LESSON_STEPS, RECALL_CARDS } from '../content/lessonSteps';
-import { getOrder } from '../content/orders';
 import { useGame } from '../game/GameContext';
 import type { CustomerId } from '../game/types';
 import { AbortedError, PausableClock, TIMING, isAborted, playBeats } from '../lesson/runner';
@@ -31,13 +29,14 @@ import { findCueWord, lineWords } from '../lesson/cues';
 import { applyPatch, unitsOf } from '../lesson/scene';
 import type { Beat, Cue, Question, RecallCue, Scene, VesselW, Widget } from '../lesson/types';
 import { Board } from '../lesson/ui/Board';
-import { AnswerCards, ChoiceButtons, FactorRunes, SortGame } from '../lesson/ui/Choices';
+import { AnswerCards, ChoiceButtons, FactorRunes } from '../lesson/ui/Choices';
+import { SwipeSort } from '../lesson/ui/SwipeSort';
 import type { EntryView } from '../lesson/ui/FracPlate';
 import { Keypad } from '../lesson/ui/Keypad';
 import { LessonHud } from '../lesson/ui/LessonHud';
 import { MagicStream } from '../lesson/ui/MagicStream';
 import type { StreamSpec } from '../lesson/ui/MagicStream';
-import { RecallDeck } from '../lesson/ui/RecallDeck';
+import { RECALL_FLY_MS, RecallDeck } from '../lesson/ui/RecallDeck';
 import type { RecallView } from '../lesson/ui/RecallDeck';
 import { Vessel, lineY } from '../lesson/ui/Vessel';
 import { BigFracWidget, BottleWidget, LinkLine, OpWidget, OrderTag, ScoopWidget, TitlePlaque } from '../lesson/ui/Widgets';
@@ -255,10 +254,13 @@ export default function LessonScene() {
   const makeKit = useCallback(
     (signal: AbortSignal): Kit => {
       const anim = (ms: number) => clock.wait(live.current.reducedMotion ? Math.round(ms * 0.35) : ms, signal);
+      /** Where a spell sparkles from: Willa's wand when she is on stage, else above the maths. */
       const willaPoint = () => {
-        const el = worldRef.current?.closest('.world')?.querySelector('.willa');
+        const el = sceneRef.current.willa ? worldRef.current?.closest('.world')?.querySelector('.willa:not(.is-away)') : null;
         const r = el?.getBoundingClientRect();
-        return r ? { x: r.left + r.width * 0.3, y: r.top + r.height * 0.42 } : null;
+        if (r && r.width > 0) return { x: r.left + r.width * 0.3, y: r.top + r.height * 0.42 };
+        const box = worldRef.current?.querySelector('.lmath')?.getBoundingClientRect();
+        return box && box.width > 0 ? { x: box.left + box.width / 2, y: box.top + box.height * 0.2 } : null;
       };
       return {
         signal,
@@ -324,7 +326,7 @@ export default function LessonScene() {
           if (kind === 'retry') setEntry((e) => ({ ...e, wrong: e.wrong + 1, stale: ['n', 'd'], active: 'n' }));
         },
         recall: async () => {
-          // Willa steps out of her spot and appears behind each card instead.
+          // No character here: only the cards and the collection shelf they fly into.
           setWillaAway(true);
           setRecall({ index: 0, phase: 'done', collected: 0, hl: [], vessels: {}, closed: false });
           await anim(500);
@@ -334,8 +336,6 @@ export default function LessonScene() {
             setRecall((v) => (v ? { ...v, index: i, phase: 'materialise', hl: [], vessels: {} } : v));
             audio.play('sparkle');
             await anim(600);
-            to('rise');
-            await anim(500);
             to('title');
             await anim(550);
             to('visual');
@@ -351,11 +351,9 @@ export default function LessonScene() {
             await waitFor<void>(signal, (resolve) => {
               collectResolve.current = resolve;
             });
-            to('lower');
-            await anim(500);
             to('collect');
             audio.play('twinkle');
-            await anim(850);
+            await anim(RECALL_FLY_MS);
             // Counted once, after the card has landed.
             setRecall((v) => (v ? { ...v, phase: 'done', collected: i + 1 } : v));
             await anim(300);
@@ -675,14 +673,17 @@ export default function LessonScene() {
     }
   };
 
-  const firstOrder = getOrder(0);
   const rootClass = [
     'lesson',
     customerSide ? 'has-customer' : '',
     scene.dim || recallActive ? 'is-dim' : '',
     chapterBanner !== null ? 'is-chapter' : '',
     scene.board ? 'has-board' : '',
+    scene.title ? 'has-title' : '',
+    scene.sort ? 'is-swipe' : '',
+    scene.willa && !willaAway ? 'has-willa' : '',
     rowIds.length === 0 ? 'is-board-only' : '',
+    scene.order && !customerSide ? 'has-order' : '',
     isOpen ? 'is-open' : '',
   ]
     .filter(Boolean)
@@ -701,7 +702,7 @@ export default function LessonScene() {
           leavingCustomer={leaver}
           willaExpression={willa.expression}
           willaMotion={willa.motion}
-          willaHidden={willaAway}
+          willaHidden={willaAway || !scene.willa}
           queue={scene.queue ?? []}
           doorOpen={Boolean(scene.door?.open)}
           doorSign={scene.door?.sign ?? 'CLOSED'}
@@ -712,13 +713,19 @@ export default function LessonScene() {
 
             {!portrait && (
             <LessonHud
-              chapter={chapterBanner ?? step.chapter}
               canReplay={canReplay}
               soundOn={sound}
               onReplay={replay}
               onSound={() => dispatch({ type: 'UPDATE_SETTINGS', settings: { sound: !sound } })}
               onPause={() => dispatch({ type: 'OPEN_OVERLAY', overlay: 'pause' })}
-              onSkip={skip}
+              narration={
+                showBubble && line ? (
+                  // Willa's words in the narration box (top bar), one sentence at a time, word by word with her voice.
+                  <SpeechBubble key={`${line.id}-${line.seq}`} speaker="Willa" speakerId="willa" tone={line.tone} className="bubble--narr" revealSeconds={lineSeconds(line.id, line.text, voiceOnNow)} voiceId={line.id}>
+                    {line.text}
+                  </SpeechBubble>
+                ) : null
+              }
             />
             )}
 
@@ -752,44 +759,48 @@ export default function LessonScene() {
               )}
               {scene.sort && (
                 <div className={`lmath__sort${leaving.parts.has('sort') ? ' is-leaving' : ''}`}>
-                  <SortGame cards={scene.sort} enabled={Boolean(sortQ) && inputOn} onSort={(card, tray) => submit({ kind: 'sort', card, tray })} />
+                  <SwipeSort cards={scene.sort} enabled={Boolean(sortQ) && inputOn} reduced={reducedMotion} onSort={(card, tray) => submit({ kind: 'sort', card, tray })} />
                 </div>
               )}
             </div>
 
-            {isOpen && (
-              <div className="work lesson-jug">
-                <PotionJug denominator={firstOrder.denominator} units={0} previousUnits={null} liquidColor={firstOrder.liquidColor} potionName={firstOrder.potionName} />
-              </div>
-            )}
-
             <LinkLine rect={leaving.parts.has('link') ? null : linkRect} />
             <MagicStream spec={stream} worldRef={worldRef} />
 
-            {recall && <RecallDeck cards={RECALL_CARDS} view={recall} willaExpression={willa.expression} onCollect={collect} total={RECALL_CARDS.length} />}
+            {recall && <RecallDeck cards={RECALL_CARDS} view={recall} onCollect={collect} total={RECALL_CARDS.length} reduced={reducedMotion} />}
 
-            {/* Controls on the counter front, one at a time: actions and answers under the vessels;
-                the keypad and Next at the right, under Willa. */}
-            <div className={`lcontrols${action?.kind === 'open' ? ' is-open' : ''}`}>
-              {choiceQ && <ChoiceButtons q={choiceQ} enabled={inputOn} onChoose={(id) => submit({ kind: 'choice', id })} />}
-              {pickQ && (
-                <button type="button" className="btn btn--primary lcontrols__check" disabled={!inputOn} onClick={() => submit({ kind: 'pick', value: pickValue })} data-testid="lesson-pick-check">
-                  <Icon name="check" /> {LESSON_LABELS.check}
-                </button>
-              )}
-              {action && action.kind !== 'next' && !question && (
-                <button type="button" className={`btn btn--primary btn--large lcontrols__action${action.kind === 'open' ? ' is-open' : ''}`} onClick={press} data-testid={action.kind === 'open' ? 'lesson-open' : 'lesson-action'}>
+            {/* Every control lives in one column at the right, where the maths never goes: the
+                answer feedback on top, then the keypad, the choices, Check or the action button;
+                Next below it in the corner. The counter front keeps only the labels. */}
+            <div className="lcontrols" data-testid="lesson-controls">
+              <div className="lcontrols__stack">
+                {feedback && question && (
+                  <span key={feedback.seq} className={`lfeedback lfeedback--${feedback.kind}`} role="status" data-testid="lesson-feedback" data-kind={feedback.kind}>
+                    <Icon name={feedback.kind === 'retry' ? 'undo' : 'check'} size={18} /> {feedback.kind === 'retry' ? 'Try again' : feedback.kind === 'partial' ? 'Yes!' : 'Correct!'}
+                  </span>
+                )}
+                {entryQ && <Keypad enabled={inputOn} onDigit={typeDigit} onDelete={deleteDigit} onCheck={checkEntry} />}
+                {choiceQ && <ChoiceButtons q={choiceQ} enabled={inputOn} onChoose={(id) => submit({ kind: 'choice', id })} />}
+                {pickQ && (
+                  <button type="button" className="btn btn--primary lcontrols__check" disabled={!inputOn} onClick={() => submit({ kind: 'pick', value: pickValue })} data-testid="lesson-pick-check">
+                    <Icon name="check" /> {LESSON_LABELS.check}
+                  </button>
+                )}
+                {action && action.kind !== 'next' && action.kind !== 'open' && !question && (
+                  <button type="button" className="btn btn--primary btn--large lcontrols__action" onClick={press} data-testid="lesson-action">
+                    <Icon name={ACTION_ICON[action.icon ?? 'play'] ?? 'play'} /> {action.label}
+                  </button>
+                )}
+              </div>
+            </div>
+            {action?.kind === 'open' && (
+              <div className="lopen">
+                <button type="button" className="btn btn--primary btn--large lopen__btn" onClick={press} data-testid="lesson-open">
                   <Icon name={ACTION_ICON[action.icon ?? 'play'] ?? 'play'} /> {action.label}
                 </button>
-              )}
-              {feedback && question && (
-                <span key={feedback.seq} className={`lfeedback lfeedback--${feedback.kind}`} role="status" data-testid="lesson-feedback" data-kind={feedback.kind}>
-                  <Icon name={feedback.kind === 'retry' ? 'undo' : 'check'} size={18} /> {feedback.kind === 'retry' ? 'Try again' : feedback.kind === 'partial' ? 'Yes!' : 'Correct!'}
-                </span>
-              )}
-            </div>
+              </div>
+            )}
             <div className="lcorner">
-              {entryQ && <Keypad enabled={inputOn} onDigit={typeDigit} onDelete={deleteDigit} onCheck={checkEntry} />}
               {action?.kind === 'next' && (
                 <button type="button" className="btn btn--secondary lcorner__next" onClick={press} data-testid="lesson-next">
                   {action.label} <Icon name="play" />
@@ -804,20 +815,6 @@ export default function LessonScene() {
               </div>
             )}
 
-            {showBubble && line && (
-              <SpeechBubble
-                key={`${line.id}-${line.seq}`}
-                speaker="Willa"
-                speakerId="willa"
-                anchor={recallActive && willaAway ? undefined : '.willa'}
-                tone={line.tone}
-                className={isOpen ? 'bubble--willa bubble--lesson-open' : recallActive && willaAway ? 'bubble--willa bubble--lesson bubble--recall bubble--tail-left' : 'bubble--willa bubble--lesson'}
-                revealSeconds={lineSeconds(line.id, line.text, voiceOnNow)}
-                voiceId={line.id}
-              >
-                {line.text}
-              </SpeechBubble>
-            )}
           </div>
         </CafeWorld>
       </main>

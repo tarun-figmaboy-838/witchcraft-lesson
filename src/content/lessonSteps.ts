@@ -37,7 +37,7 @@ const o = (v: string): Term => ({ t: 'o', v });
 const eq = (terms: Term[], shown = terms.length, extra: Partial<Equation> = {}): Equation => ({ terms, shown, ...extra });
 
 function scene(items: Record<string, Widget>, row: string[], extra: Partial<Scene> = {}): Scene {
-  return { items, row, board: null, title: null, factors: null, cards: null, sort: null, order: null, customer: null, link: null, dim: false, door: { sign: 'CLOSED', open: false }, queue: [], ...extra };
+  return { items, row, board: null, title: null, factors: null, cards: null, sort: null, order: null, customer: null, link: null, dim: false, door: { sign: 'CLOSED', open: false }, queue: [], willa: false, ...extra };
 }
 
 const say = (line: string, cues?: Cue[], extra: Partial<Extract<Beat, { b: 'say' }>> = {}): Beat => ({ b: 'say', line, cues, ...extra });
@@ -76,7 +76,7 @@ export const LESSON_STEPS: readonly LessonStep[] = [
     id: 'S3',
     chapter: 1,
     title: 'Willa needs help — the failed brew, then the invitation',
-    scene: scene({ scoop: { kind: 'prop', name: 'scoop' } }, ['scoop']),
+    scene: scene({ scoop: { kind: 'prop', name: 'scoop' } }, ['scoop'], { willa: true }),
     beats: [
       { b: 'sfx', name: 'puff' },
       { b: 'willa', expression: 'oops', ms: 700 },
@@ -213,7 +213,7 @@ export const LESSON_STEPS: readonly LessonStep[] = [
   {
     id: 'S12',
     chapter: 2,
-    title: 'Sort fraction pairs into Like / Unlike trays',
+    title: 'Swipe fraction pairs: right for like, left for unlike',
     scene: scene({}, [], {
       sort: [
         { id: 'pair-3-5-3-8', a: [3, 5], b: [3, 8] },
@@ -460,13 +460,12 @@ export const LESSON_STEPS: readonly LessonStep[] = [
       { bottle: { kind: 'bottle', color: POTION.sky }, cup: vessel(8, layer(3, POTION.sky), { label: L('3', '8'), target: 7, targetLabel: 'Target 7/8', ...SIZE('md') }) },
       ['bottle', 'cup'],
       {
-        customer: { id: 'bolt', expression: 'idle', arriving: true },
         order: { who: 'bolt', name: 'Bolt', n: 7, d: 8 },
         board: eq([f('3', '8'), o('+'), f('#n', '8'), o('='), f('7', '8')]),
       },
     ),
     beats: [
-      wait(1900),
+      wait(500),
       say('ls-s24aq'),
       ask({
         kind: 'entry',
@@ -481,7 +480,7 @@ export const LESSON_STEPS: readonly LessonStep[] = [
       }),
       cast,
       move('bottle', 'cup', 4),
-      set({ items: { cup: { label: L('7', '8', { tone: 'good' }), target: null } }, customer: { id: 'bolt', expression: 'happy' }, board: { hl: ['4'] } }, 700, 'success'),
+      set({ items: { cup: { label: L('7', '8', { tone: 'good' }), target: null } }, board: { hl: ['4'] } }, 700, 'success'),
       say('ls-s24adone', [], { tone: 'happy' }),
     ],
   },
@@ -631,10 +630,10 @@ export const LESSON_STEPS: readonly LessonStep[] = [
     scene: scene(
       { s: ORANGE_10_11({ target: 6, targetLabel: 'Target 6/11', ...SIZE('md') }), x: vessel(11, [], { hidden: true, ...SIZE('md') }) },
       ['s', 'x'],
-      { customer: { id: 'tutu', expression: 'idle', arriving: true }, order: { who: 'tutu', name: 'Tutu', n: 6, d: 11 }, board: eq([f('10', '11'), o('−'), f('#n', '11'), o('='), f('6', '11')]) },
+      { order: { who: 'tutu', name: 'Tutu', n: 6, d: 11 }, board: eq([f('10', '11'), o('−'), f('#n', '11'), o('='), f('6', '11')]) },
     ),
     beats: [
-      wait(1900),
+      wait(500),
       say('ls-s32q'),
       ask({
         kind: 'entry',
@@ -657,13 +656,13 @@ export const LESSON_STEPS: readonly LessonStep[] = [
     scene: scene(
       { s: ORANGE_10_11({ target: 6, targetLabel: 'Target 6/11', ...SIZE('md') }), x: vessel(11, [], { hidden: true, ...SIZE('md') }) },
       ['s', 'x'],
-      { customer: { id: 'tutu', expression: 'idle' }, order: { who: 'tutu', name: 'Tutu', n: 6, d: 11 }, board: eq([f('10', '11'), o('−'), f('4', '11'), o('='), f('6', '11', 'result')]) },
+      { order: { who: 'tutu', name: 'Tutu', n: 6, d: 11 }, board: eq([f('10', '11'), o('−'), f('4', '11'), o('='), f('6', '11', 'result')]) },
     ),
     beats: [
       set(pv('x', { hidden: false, tag: 'Removed' }), 600, 'sparkle'),
       cast,
       move('s', 'x', 4),
-      set({ items: { s: { label: L('6', '11', { tone: 'good' }), target: null }, x: { label: L('4', '11') } }, customer: { id: 'tutu', expression: 'happy' }, board: { hl: ['4'] } }, 700, 'success'),
+      set({ items: { s: { label: L('6', '11', { tone: 'good' }), target: null }, x: { label: L('4', '11') } }, board: { hl: ['4'] } }, 700, 'success'),
       say('ls-s33', [], { tone: 'happy' }),
     ],
   },
@@ -986,7 +985,7 @@ export const LESSON_STEPS: readonly LessonStep[] = [
     id: 'S53',
     chapter: 9,
     title: 'Open the café — OPEN sign, bell, customers; hand off to practice',
-    scene: scene({}, [], { door: { sign: 'CLOSED', open: false } }),
+    scene: scene({}, [], { door: { sign: 'CLOSED', open: false }, willa: true }),
     beats: [
       wait(700),
       set({ door: { sign: 'OPEN', open: false, glow: true } }, 1100, 'bellSqueak'),

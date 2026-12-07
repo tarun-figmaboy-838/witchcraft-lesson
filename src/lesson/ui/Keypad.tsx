@@ -1,5 +1,5 @@
 /**
- * The lesson keypad: digits, delete and Check. The physical keyboard works too (digits,
+ * The lesson keypad, laid out like a phone (1–9, then delete, 0 and Check ✓). The physical keyboard works too (digits,
  * Backspace, Tab / arrows between boxes, Enter to check) — LessonScene listens for those keys.
  */
 import { Icon } from '../../components/Icon';
@@ -12,7 +12,7 @@ interface Props {
   readonly onCheck: () => void;
 }
 
-const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
+const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
 export function Keypad({ enabled, onDigit, onDelete, onCheck }: Props) {
   return (
@@ -25,8 +25,11 @@ export function Keypad({ enabled, onDigit, onDelete, onCheck }: Props) {
       <button type="button" className="keypad__key keypad__key--del" disabled={!enabled} onClick={onDelete} aria-label="Delete" data-testid="key-del">
         ⌫
       </button>
-      <button type="button" className="keypad__key keypad__key--check" disabled={!enabled} onClick={onCheck} data-testid="lesson-check">
-        <Icon name="check" size={18} /> {LESSON_LABELS.check}
+      <button type="button" className="keypad__key" disabled={!enabled} onClick={() => onDigit('0')} data-testid="key-0">
+        0
+      </button>
+      <button type="button" className="keypad__key keypad__key--check" disabled={!enabled} onClick={onCheck} aria-label={LESSON_LABELS.check} title={LESSON_LABELS.check} data-testid="lesson-check">
+        <Icon name="check" size={28} />
       </button>
     </div>
   );

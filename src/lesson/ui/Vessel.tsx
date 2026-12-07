@@ -1,6 +1,6 @@
 /**
- * A calibrated lesson vessel: the café's painted straight-sided glass, holding exactly one whole
- * split into `den` equal parts. Because the glass is a straight cylinder, equal heights are equal
+ * A calibrated lesson vessel: a painted flat 2D glass seen from the front (Figma AI), holding exactly
+ * one whole split into `den` equal parts. Because its walls are straight, equal heights are equal
  * volumes: part k ends at bowl + (1 − bowl) · k / den of the calibrated cup. The potion is a stack
  * of coloured whole parts behind a window that slides to the level (two counter-moving
  * transforms), so pours rise and fall smoothly and the colours never stretch.
@@ -19,11 +19,16 @@ import type { Layer, VesselW } from '../types';
 import { FracPlate } from './FracPlate';
 import type { EntryView } from './FracPlate';
 
-/** Calibration inside the glass sprite (% of its height; same glass and numbers as PotionJug). */
-const CUP_TOP = 13;
-const CUP_BOTTOM = 89.5;
-const BOWL_LIP = 93;
-/** The bowl under the empty line, as a share of the liquid box. */
+/**
+ * Calibration inside the lesson vessel (`ui/lesson-tube`, % of its height): a flat 2D vessel seen
+ * from the front with straight walls, so equal heights hold equal amounts. One whole fills its
+ * inside exactly: from under the lip (3.4 %) to the flat floor (95.5 %). Must match
+ * `.lv__liquid-box` in lesson.css.
+ */
+const CUP_TOP = 3.4;
+const CUP_BOTTOM = 95.5;
+const BOWL_LIP = 95.5;
+/** Space under the empty line, as a share of the liquid box (none: the tube's floor is flat). */
 const BOWL = (BOWL_LIP - CUP_BOTTOM) / (BOWL_LIP - CUP_TOP);
 
 /** Height (share of the liquid box, from its bottom) of the line after k parts of den. */
@@ -119,7 +124,7 @@ const y = (v: number) => v.toFixed(4);
 
 export function Vessel({ id, v, levelMs, entry = null, pick = null, className, bare = false }: Props) {
   const art = useArt();
-  const glass = layerUrl(art, 'ui/jug-glass');
+  const glass = layerUrl(art, 'ui/lesson-tube');
   const units = unitsOf(v);
   const den = v.den;
   const marks = useMarks(den, v.divs ?? 'shown');
@@ -186,6 +191,7 @@ export function Vessel({ id, v, levelMs, entry = null, pick = null, className, b
               <span className="lv__surface" />
             </div>
           </div>
+          <span className="lv__shine" />
           {v.divs !== 'hidden' && (
             <div className="lv__marks">
               {marks.map((m) => (
