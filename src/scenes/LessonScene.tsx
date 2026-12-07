@@ -687,6 +687,7 @@ export default function LessonScene() {
     rowIds.length === 0 ? 'is-board-only' : '',
     scene.order && !customerSide ? 'has-order' : '',
     isOpen ? 'is-open' : '',
+    scene.door?.glow ? 'has-door-glow' : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -711,7 +712,6 @@ export default function LessonScene() {
         >
           <div className="lesson-ui" ref={worldRef}>
             <div className="ldim" aria-hidden="true" />
-            {scene.door?.glow && <span className="ldoor-glow" aria-hidden="true" />}
 
             {!portrait && (
             <LessonHud

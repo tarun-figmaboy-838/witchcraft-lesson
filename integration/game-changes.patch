@@ -18,7 +18,7 @@ index f39741d..28a283b 100644
    { kind: 'layer', src: 'moon.png', keys: ['black'], out: 'sky/moon', maxWidth: 512 },
    { kind: 'objects', src: 'clouds.png', keys: ['green'], dir: 'sky', names: ['cloud-a', 'cloud-b', 'cloud-c', 'cloud-d'], despill: true },
 diff --git a/docs/IMPLEMENTATION_HANDOFF.md b/docs/IMPLEMENTATION_HANDOFF.md
-index 193b1ad..33e0a11 100644
+index 193b1ad..4760a77 100644
 --- a/docs/IMPLEMENTATION_HANDOFF.md
 +++ b/docs/IMPLEMENTATION_HANDOFF.md
 @@ -16,9 +16,21 @@ and invariants: [CLAUDE.md](../CLAUDE.md). Rules: [GAME_RULES.md](GAME_RULES.md)
@@ -62,7 +62,7 @@ index 193b1ad..33e0a11 100644
  | Phase timings | `src/content/timings.ts` (pour 3.6 s, order 2.6 s, serve 2.2 s, success 2.8 s) |
  | Ending (lines, shots, beats, crowd spots, tag words) | `src/content/ending.ts` (voice slots follow the clip lengths) |
  | Screen jump for testing (`?dev=1`) | `src/app/DevJump.tsx` → the `DEV_JUMP` action in `src/game/reducer.ts` |
-@@ -279,6 +292,88 @@ redeploy never shows stale art; versioned files are cached for a year (`vercel.j
+@@ -279,6 +292,102 @@ redeploy never shows stale art; versioned files are cached for a year (`vercel.j
    validate` (typecheck, lint, 133 unit tests, build) passing; `npx playwright test
    --project=chromium` 8/8 passing (run under `caffeinate` — earlier failures were the Mac
    sleeping mid-run).
@@ -148,10 +148,24 @@ index 193b1ad..33e0a11 100644
 +  drag's pointer capture late when a mouse drag follows another at once (see Known limits). The café
 +  journey tests were not re-run after these lesson-only changes (they passed in all four browsers
 +  in the full run above).
++- **7 Dec 2026, highlights glow themselves (by request):** every lesson highlight that was a box,
++  ring or frame round something now makes the thing itself glow: the gold / pink part boxes and
++  "outline round the part to count" → the part lines in that run light up and the potion in it
++  shines (`.lv__lit`, backdrop brightness); a glowing jug's pulsing frame → its glass and potion
++  glow; a board term's ring and pale fill → the term glows in violet light; the HCF rune's ring,
++  the active answer slot's gold ring, the next recall slot's gold outline and S53's ring round the
++  door → each glows itself (static drop-shadow on its own shape; the door is the painted door layer
++  inside the lesson root, so no game code changed). 2 contrast pairs added (glowing board term on
++  the board's darkest inner colour, sampled from the art; the next slot's lit number). Checked at
++  real speed in muted Chromium on S9, S16, S26, S28, S45, S7 and S53 (`.scratch/glow-shots.mjs`,
++  `.scratch/glow-check.mjs`: each highlight seen, computed `box-shadow` none and no outline).
++  Executed: `npm run validate` (typecheck, lint, 217 unit tests, build) passing; `npx playwright
++  test tests/e2e/lesson.spec.ts` on all four projects — 19 passed, 9 skipped (by orientation), the
++  iPad swipe-deck test included.
  - Before that: `npm run validate` (typecheck, lint, 96 unit tests, build): passing.
  - Browser tests (Playwright, `tests/e2e/journey.spec.ts`, run with reduced motion): 32/32 on four
    projects (Chromium, Firefox, WebKit iPad, Chromium phone) at `f59f5fc`; 8/8 on Chromium after the
-@@ -290,6 +385,17 @@ redeploy never shows stale art; versioned files are cached for a year (`vercel.j
+@@ -290,6 +399,17 @@ redeploy never shows stale art; versioned files are cached for a year (`vercel.j
  
  ## Known limits
  
@@ -3427,10 +3441,10 @@ index acc93f0..7fd87f0 100644
    await expect(page.getByTestId('cafe')).toBeVisible();
  }
 diff --git a/tests/unit/contrast.test.ts b/tests/unit/contrast.test.ts
-index c82d078..aa6491b 100644
+index c82d078..71eba18 100644
 --- a/tests/unit/contrast.test.ts
 +++ b/tests/unit/contrast.test.ts
-@@ -51,6 +51,55 @@ const PAIRS: ReadonlyArray<readonly [string, string, string, number]> = [
+@@ -51,6 +51,57 @@ const PAIRS: ReadonlyArray<readonly [string, string, string, number]> = [
    ['rose button label (worst case)', '#1d1531', '#f74053', 4.5],
    ['parchment button label', '#1d1531', '#f0cfab', 4.5],
    ['plum button label', '#fffaf0', '#8b52a3', 4.5],
@@ -3456,6 +3470,8 @@ index c82d078..aa6491b 100644
 +  ['lesson chapter / order text on painted scroll (darkest)', '#3a2760', '#e3c39a', 4.5],
 +  ['lesson chapter number on painted scroll (darkest)', '#6b4d12', '#e3c39a', 4.5],
 +  ['lesson highlighted number (magic glow) on a plate', '#6a1fc8', '#eedcb7', 4.5],
++  ['lesson highlighted board term (glows itself) on the painted board (darkest inner)', '#6a1fc8', '#eed2ae', 4.5],
++  ['lesson next recall slot number (lit) on its dark slot (lightest estimate)', '#ffe08a', '#4a3b52', 4.5],
 +  ['lesson swipe stamp LIKE on its parchment', '#17503b', '#f1e3c6', 4.5],
 +  ['lesson swipe stamp UNLIKE on its parchment', '#7a1f2e', '#f1e3c6', 4.5],
 +  ['lesson swipe "&" on the painted card face (darkest)', '#5a3f8a', '#e3c39a', 4.5],

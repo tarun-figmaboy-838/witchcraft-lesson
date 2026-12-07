@@ -461,7 +461,6 @@
 /* Equal-part marks and the cues drawn on them. The marks are inside the glass (under its shine);
    the cues are drawn over it. */
 .lv__marks,
-.lv__cells,
 .lv__counts {
   position: absolute;
   inset: 0;
@@ -514,32 +513,32 @@
     opacity: 0;
   }
 }
-.lv__cell {
-  position: absolute;
-  left: 5%;
-  right: 5%;
-  bottom: calc(var(--y0) * 100% + 1px);
-  height: calc((var(--y1) - var(--y0)) * 100% - 2px);
-  border: max(1.5px, 0.32cqh) solid #ffd66b;
-  border-radius: 0.6cqh;
-  animation: lpop-in 300ms var(--ease-out) both;
+/* Highlighted parts glow themselves (Vessel: allParts, outline): their part lines turn to light
+   and the potion in them shines brighter. Nothing is drawn round them (no box, no ring). */
+.lv__mark.is-lit {
+  border-top-color: #ffe08a;
+  box-shadow: none;
+  filter: drop-shadow(0 0 0.35cqh #ffd66b) drop-shadow(0 0 1cqh rgba(255, 196, 70, 0.95));
 }
-.lv__outline {
+.lv__mark.is-lit--remove {
+  border-top-color: #ffb3c6;
+  filter: drop-shadow(0 0 0.35cqh #ff9bb3) drop-shadow(0 0 1cqh rgba(255, 110, 150, 0.95));
+}
+.lv__lit {
   position: absolute;
-  left: -4%;
-  right: -4%;
+  left: 0;
+  right: 0;
   bottom: calc(var(--y0) * 100%);
   height: calc((var(--y1) - var(--y0)) * 100%);
-  border: max(2.5px, 0.5cqh) solid #ffd66b;
-  border-radius: 1.2cqh;
-  filter: drop-shadow(0 0 0.8cqh rgba(255, 214, 107, 0.85));
-  z-index: 4;
-  animation: lpop-in 380ms var(--ease-spring) both;
+  -webkit-backdrop-filter: brightness(1.45) saturate(1.2);
+  backdrop-filter: brightness(1.45) saturate(1.2);
+  pointer-events: none;
+  animation: llit-in 380ms ease both;
 }
-.lv__outline--remove {
-  border-color: #ff9bb3;
-  border-style: dashed;
-  filter: drop-shadow(0 0 0.8cqh rgba(255, 120, 160, 0.85));
+@keyframes llit-in {
+  from {
+    opacity: 0;
+  }
 }
 @keyframes lpop-in {
   from {
@@ -638,19 +637,8 @@
 .lv.is-glow .lv__liquid {
   filter: drop-shadow(0 0 1.2cqh rgba(255, 230, 150, 0.95)) brightness(1.15);
 }
-.lv.is-glow .lv__glass-box::before {
-  content: '';
-  position: absolute;
-  inset: -2% -7%;
-  border: max(2px, 0.4cqh) solid rgba(255, 214, 107, 0.9);
-  border-radius: 2.4cqh;
-  animation: lglow 1.4s ease-in-out infinite;
-  z-index: 0;
-}
-@keyframes lglow {
-  50% {
-    opacity: 0.35;
-  }
+.lv.is-glow .lv__glass {
+  filter: drop-shadow(0 0 0.6cqh rgba(255, 230, 150, 0.95)) drop-shadow(0 0 1.6cqh rgba(255, 200, 90, 0.7));
 }
 
 /* Choosing a level (S18, S30). */
@@ -834,8 +822,8 @@
   animation: lpop-in 350ms var(--ease-out) both;
 }
 /* Answer boxes (keypad entry): a blank written into the fraction card itself — a cream well with a
-   dashed violet outline and a faint "?"; the one taking the next digit has a solid outline, a gold
-   glow and a blinking cursor. Typed digits use the fraction's own ink and numbers. */
+   dashed violet outline and a faint "?"; the one taking the next digit has a solid edge, glows
+   itself (no ring round it) and shows a blinking cursor. Typed digits use the fraction's own ink and numbers. */
 .fp__box {
   display: inline-grid;
   place-items: center;
@@ -858,7 +846,8 @@
   border-style: solid;
   border-color: #6a2fc0;
   background: #fffaf0;
-  box-shadow: inset 0 0.35cqh 0.6cqh rgba(110, 72, 30, 0.18), 0 0 0 max(2px, 0.3cqh) #ffd66b, 0 0 1.4cqh rgba(170, 100, 255, 0.75);
+  box-shadow: inset 0 0.35cqh 0.6cqh rgba(110, 72, 30, 0.18);
+  filter: drop-shadow(0 0 0.5cqh rgba(255, 214, 107, 0.95)) drop-shadow(0 0 1.2cqh rgba(170, 100, 255, 0.75));
 }
 .fp__box:focus-visible {
   outline: none;
@@ -950,9 +939,10 @@
   padding: 0.3cqh 0.6cqh;
   border-radius: 1cqh;
 }
+/* A highlighted term glows itself (colour and light round its own numbers), no ring or fill. */
 .lboard__term.is-hl {
-  box-shadow: 0 0 0 3px #ffd66b, 0 0 1.6cqh rgba(255, 214, 107, 0.9);
-  background: rgba(255, 243, 196, 0.75);
+  color: #6a1fc8;
+  filter: drop-shadow(0 0 0.2cqh rgba(255, 255, 255, 0.95)) drop-shadow(0 0 0.8cqh rgba(255, 205, 90, 0.95)) drop-shadow(0 0 1.6cqh rgba(178, 102, 255, 0.7));
 }
 .lboard__term.is-result {
   color: #4b2a8a;
@@ -1901,7 +1891,7 @@
 }
 .lfactors__rune.is-gold {
   scale: 1.18;
-  box-shadow: 0 0 0 3px #fff3c4, 0 0 2cqh #ffd66b;
+  filter: drop-shadow(0 0 0.5cqh #fff3c4) drop-shadow(0 0 1.6cqh rgba(255, 214, 107, 0.95));
 }
 .lfactors__note {
   margin: 0;
@@ -2048,10 +2038,11 @@
   color: #f6ebd8;
   text-align: center;
 }
-.lrecall__slot.is-next {
-  border-style: solid;
-  border-color: #ffd66b;
-  filter: drop-shadow(0 0 1.2cqh rgba(255, 214, 107, 0.8));
+/* The next slot's own number lights up (no gold outline round the slot). */
+.lrecall__slot.is-next .lrecall__slot-num {
+  color: #ffe08a;
+  scale: 1.2;
+  filter: drop-shadow(0 0 0.4cqh rgba(255, 214, 107, 0.95)) drop-shadow(0 0 1.2cqh rgba(255, 190, 80, 0.8));
 }
 .lrecall__slot.is-collected {
   border: 0;
@@ -2105,16 +2096,9 @@
 }
 
 /* ---------------------------------------------------------------- S53: open the café */
-.ldoor-glow {
-  position: absolute;
-  left: 10%;
-  top: 22%;
-  width: 14%;
-  height: 52%;
-  border-radius: 40% 40% 4% 4%;
-  box-shadow: 0 0 0 3px rgba(255, 214, 107, 0.9), 0 0 4cqh rgba(255, 214, 107, 0.6);
-  animation: lglow 1.2s ease-in-out infinite;
-  z-index: 1;
+/* The café door glows itself — its painted shape lights up — when the café opens (no ring). */
+.lesson.has-door-glow .door {
+  filter: brightness(1.12) drop-shadow(0 0 0.6cqh rgba(255, 228, 150, 1)) drop-shadow(0 0 2cqh rgba(255, 200, 90, 0.95)) drop-shadow(0 0 4.5cqh rgba(255, 170, 60, 0.7));
 }
 
 /* ---------------------------------------------------------------- phones held upright */

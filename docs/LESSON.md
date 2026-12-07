@@ -34,7 +34,7 @@ changed clip (`tests/unit/voice.test.ts` fails if a clip and its words disagree)
   guidance and does not count as a miss. A miss gets the targeted line in the narration box and a
   "Try again" chip above the controls (text and icon, not colour alone); the answer stays in its
   slots and the next digit typed replaces it. From the second miss Willa adds help on the jugs
-  (numbered parts, glowing marks, an outline round the part to count; in S48 and S50 the factor
+  (numbered parts, the part lines lighting up, the parts to count glowing; in S48 and S50 the factor
   lists with the highest common factor picked out). A different mistake keeps
   getting its own targeted hint; the worked hint comes only when the same mistake (or a general
   one) repeats. A correct answer gets "Correct!" and
@@ -80,6 +80,11 @@ never overlap (`src/styles/lesson.css`):
   keeps its exact amount; the stream falls under gravity onto the other jug's surface as it rises,
   with a splash; then the jug tips back and floats home. If the tipped jug would reach the
   narration box, the pour point drops a little and the lift flattens. Its clock stops with pause.
+- **Highlights glow themselves:** a highlighted part of a jug lights its own part lines and its
+  potion shines brighter; a whole jug's glass and potion glow; a board term, a factor rune, the
+  active answer slot, the next recall slot's number and the café door (S53) give off their own
+  light (a static `drop-shadow` following their shape). Nothing is boxed, ringed or outlined, and
+  nothing gets a pale fill. Keyboard focus rings stay (they are not highlights).
 - **Between states:** what the next state doesn't keep fades out and the new parts fade in; a jug
   that stays (or only becomes smaller, S19 → S20) glides and scales into its new place
   (`useGlideOnStep`, transform only, off with reduced motion) instead of jumping or blinking out.

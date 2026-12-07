@@ -139,6 +139,12 @@ export function Vessel({ id, v, levelMs, entry = null, pick = null, className, b
     return { key: `${i}-${l.c}`, y0: i === 0 ? 0 : lineY(from, drawnFrom.den), y1: lineY(bottom, drawnFrom.den), c: l.c };
   });
   const cells = Array.from({ length: den }, (_, k) => ({ k, y0: lineY(k, den), y1: lineY(k + 1, den) }));
+  // Highlighted parts glow themselves — their part lines light up and the potion in them shines —
+  // never a box drawn round them: every part (allParts) or a run of parts (outline).
+  const run = v.outline && v.outline[1] > v.outline[0] ? v.outline : null;
+  const litLow = run ? lineY(run[0], den) - 1e-6 : v.allParts ? 0 : Infinity;
+  const litHigh = run ? lineY(run[1], den) + 1e-6 : v.allParts ? Infinity : -Infinity;
+  const litTone = run && v.outlineTone === 'remove' ? ' is-lit--remove' : '';
   const picking = Boolean(v.pick && pick);
   const preview = picking ? (pick?.value ?? null) : null;
 
@@ -191,6 +197,13 @@ export function Vessel({ id, v, levelMs, entry = null, pick = null, className, b
                 {/* The game's painted glitter, drifting up through the potion (two layers). */}
                 <span className="lv__glitter" />
                 <span className="lv__glitter lv__glitter--fine" />
+                {run && (
+                  <span
+                    key={`${run[0]}-${run[1]}`}
+                    className="lv__lit"
+                    style={{ ['--y0' as string]: y(run[0] === 0 ? 0 : lineY(run[0], den)), ['--y1' as string]: y(lineY(run[1], den)) } as CSSProperties}
+                  />
+                )}
               </div>
               <span className="lv__surface" />
             </div>
@@ -198,23 +211,9 @@ export function Vessel({ id, v, levelMs, entry = null, pick = null, className, b
           {v.divs !== 'hidden' && (
             <div className="lv__marks">
               {marks.map((m) => (
-                <span key={m.key} className={`lv__mark lv__mark--${m.state}${m.y > 0.999 ? ' lv__mark--whole' : ''}`} style={{ ['--y' as string]: y(m.y), animationDelay: `${m.delay}ms` } as CSSProperties} />
+                <span key={m.key} className={`lv__mark lv__mark--${m.state}${m.y > 0.999 ? ' lv__mark--whole' : ''}${m.state !== 'leave' && m.y >= litLow && m.y <= litHigh ? ` is-lit${litTone}` : ''}`} style={{ ['--y' as string]: y(m.y), animationDelay: `${m.delay}ms` } as CSSProperties} />
               ))}
             </div>
-          )}
-          {v.allParts && (
-            <div className="lv__cells">
-              {cells.map((c) => (
-                <span key={`${den}-${c.k}`} className="lv__cell" style={{ ['--y0' as string]: y(c.y0), ['--y1' as string]: y(c.y1), animationDelay: `${c.k * 60}ms` } as CSSProperties} />
-              ))}
-            </div>
-          )}
-          {v.outline && v.outline[1] > v.outline[0] && (
-            <span
-              key={`${v.outline[0]}-${v.outline[1]}`}
-              className={`lv__outline lv__outline--${v.outlineTone ?? 'gold'}`}
-              style={{ ['--y0' as string]: y(v.outline[0] === 0 ? 0 : lineY(v.outline[0], den)), ['--y1' as string]: y(lineY(v.outline[1], den)) } as CSSProperties}
-            />
           )}
           {typeof v.startMark === 'number' && <span className="lv__start" style={{ ['--y' as string]: y(lineY(v.startMark, den)) } as CSSProperties} />}
           {preview !== null && preview > 0 && <span className="lv__preview" style={{ ['--y1' as string]: y(lineY(preview, den)) } as CSSProperties} data-testid="lesson-pick-preview" data-value={preview} />}
