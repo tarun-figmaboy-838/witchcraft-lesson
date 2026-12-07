@@ -18,7 +18,7 @@ index f39741d..28a283b 100644
    { kind: 'layer', src: 'moon.png', keys: ['black'], out: 'sky/moon', maxWidth: 512 },
    { kind: 'objects', src: 'clouds.png', keys: ['green'], dir: 'sky', names: ['cloud-a', 'cloud-b', 'cloud-c', 'cloud-d'], despill: true },
 diff --git a/docs/IMPLEMENTATION_HANDOFF.md b/docs/IMPLEMENTATION_HANDOFF.md
-index 193b1ad..0499014 100644
+index 193b1ad..a24f4bc 100644
 --- a/docs/IMPLEMENTATION_HANDOFF.md
 +++ b/docs/IMPLEMENTATION_HANDOFF.md
 @@ -16,9 +16,21 @@ and invariants: [CLAUDE.md](../CLAUDE.md). Rules: [GAME_RULES.md](GAME_RULES.md)
@@ -62,7 +62,7 @@ index 193b1ad..0499014 100644
  | Phase timings | `src/content/timings.ts` (pour 3.6 s, order 2.6 s, serve 2.2 s, success 2.8 s) |
  | Ending (lines, shots, beats, crowd spots, tag words) | `src/content/ending.ts` (voice slots follow the clip lengths) |
  | Screen jump for testing (`?dev=1`) | `src/app/DevJump.tsx` → the `DEV_JUMP` action in `src/game/reducer.ts` |
-@@ -279,6 +292,116 @@ redeploy never shows stale art; versioned files are cached for a year (`vercel.j
+@@ -279,6 +292,132 @@ redeploy never shows stale art; versioned files are cached for a year (`vercel.j
    validate` (typecheck, lint, 133 unit tests, build) passing; `npx playwright test
    --project=chromium` 8/8 passing (run under `caffeinate` — earlier failures were the Mac
    sleeping mid-run).
@@ -176,10 +176,26 @@ index 193b1ad..0499014 100644
 +  unit tests, build) passing; the new `lesson.spec.ts` test (pills whole at the device size and at
 +  1920×1080) — 3 passed, 1 skipped (upright phone), and it fails on the old CSS. The rest of the
 +  lesson e2e and the café journey tests were not re-run: this change only touches button sizing.
++- **7 Dec 2026, S6 tags, no tick/cross marks, S12 holders (by request):** S6's "numerator" /
++  "denominator" tags touched the card (they were placed from the number, not the card's edge):
++  now a gap clear of it, each with a pointed tail at its number. Every ✓ / ✗ mark is gone (the
++  green ✓ on a correct plate, the ✓ / ✗ on S42's cards, the ✓ in the "Correct!" chip); the glow,
++  the words and Willa's line remain (the keypad's enter key and the Check / Collect icons are
++  controls, kept). S12: the filed tile's "&" sat at the bottom of the fractions (the pair was
++  bottom-aligned and only the card lifted its "&"): the pair is now a small grid with the "&"
++  centred on the fraction row — measured 0 px from the bars on cards, ghost and tiles at 1280×720
++  and 667×375. The holders were as tall as the card but S12 files only two pairs into each, so
++  they ended 60% empty velvet: each is now only as tall as its pairs (`--slots`, half the deck
++  rounded up), the painted ribbon and frame bottom drawn at their own shape over the fitted art.
++  Executed: muted captures of S6, S33, S49, S12 (deck and all filed) and S42 (a wrong then a right
++  card: no `::after` marks, the chip "Yes!" with no icon); `npm run validate` (typecheck, lint, 217
++  unit tests, build) passing; overlap audit on S6, S12, S33, S42 at 667×375, 844×390, 1024×768
++  (and S6, S12, S42 at 1920×1080) — 0 problems; `lesson.spec.ts` "wrong answers…" (reads the chip)
++  and "swipe deck…" — 3 passed, 1 skipped (upright phone) each. Other e2e not re-run (unaffected).
  - Before that: `npm run validate` (typecheck, lint, 96 unit tests, build): passing.
  - Browser tests (Playwright, `tests/e2e/journey.spec.ts`, run with reduced motion): 32/32 on four
    projects (Chromium, Firefox, WebKit iPad, Chromium phone) at `f59f5fc`; 8/8 on Chromium after the
-@@ -290,6 +413,17 @@ redeploy never shows stale art; versioned files are cached for a year (`vercel.j
+@@ -290,6 +429,17 @@ redeploy never shows stale art; versioned files are cached for a year (`vercel.j
  
  ## Known limits
  

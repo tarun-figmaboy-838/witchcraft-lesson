@@ -778,7 +778,8 @@ export default function LessonScene() {
               <div className="lcontrols__stack">
                 {feedback && question && (
                   <span key={feedback.seq} className={`lfeedback lfeedback--${feedback.kind}`} role="status" data-testid="lesson-feedback" data-kind={feedback.kind}>
-                    <Icon name={feedback.kind === 'retry' ? 'undo' : 'check'} size={18} /> {feedback.kind === 'retry' ? 'Try again' : feedback.kind === 'partial' ? 'Yes!' : 'Correct!'}
+                    {/* No tick or cross marks anywhere in the lesson: right and wrong are the words, the glow and Willa's line. */}
+                    {feedback.kind === 'retry' ? <><Icon name="undo" size={18} /> Try again</> : feedback.kind === 'partial' ? 'Yes!' : 'Correct!'}
                   </span>
                 )}
                 {entryQ && <Keypad enabled={inputOn} onDigit={typeDigit} onDelete={deleteDigit} onCheck={checkEntry} />}

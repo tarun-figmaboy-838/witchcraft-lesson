@@ -38,7 +38,8 @@ changed clip (`tests/unit/voice.test.ts` fails if a clip and its words disagree)
   lists with the highest common factor picked out). A different mistake keeps
   getting its own targeted hint; the worked hint comes only when the same mistake (or a general
   one) repeats. A correct answer gets "Correct!" and
-  **Next**.
+  **Next**. There are no tick or cross marks anywhere: right and wrong show through the words,
+  the thing's own glow (green / pink; a wrong card also shakes) and Willa's line.
 - Answers are judged by value *and* form: an equivalent amount in the wrong form is acknowledged
   ("same amount, but…"; when lowest terms were asked for and the answer can still be simplified,
   Willa says so), lowest terms requires gcd = 1. Any legal answer that meets the request is
@@ -95,6 +96,8 @@ never overlap (`src/styles/lesson.css`):
 - **Controls (right):** one column for everything the learner presses: the keypad, the choice
   buttons or number runes (the painted round toy buttons: teal for numbers, plum for factors), Check for the level picker, the action button (Fill, Mix, Remove…), with
   the feedback chip above them. Next sits in the corner below the column.
+- **S6's naming tags** ("numerator", "denominator") stand clear of the big card, a gap from its
+  edge, each with a pointed tail aimed at its own number.
 - **Pill buttons** (Next, Check, Fill / Mix / Remove, the word choices, Collect, Open Potion Café)
   are the game's painted pills: two painted end caps and a stretched middle. Size them only with
   `--btn-h` (it sets the height, the cap width and the side padding together), never `min-height`,
@@ -131,7 +134,10 @@ then into the Unlike holder, to show the move (after that it only returns after 
 card; it is not shown with reduced motion). While the card is dragged a stamp shows the way it
 leans and that holder lights up. A swiped card **flies into its holder** and opens out into a small
 landscape tile; the tiles stack straight down the velvet, so each holder shows its whole
-**collection** and every pair stays readable. A wrong swipe flies in and springs back out while
+**collection** and every pair stays readable. Each holder is only as tall as the pairs it will
+hold (half the deck, rounded up: two here), so once sorted it is full rather than mostly empty
+velvet; its painted ribbon and frame bottom keep their shape and only the plain velvet between is
+shorter. In a pair the "&" sits level with the fraction bars (card, ghost and tile alike). A wrong swipe flies in and springs back out while
 Willa gives the hint. The counter is hidden on this screen, and the holders and deck are sized from
 the free height between the top bar and the bottom row (Next), spread evenly across the width.
 There is no on-screen "Swipe" chip and no "Yes!" / "Try again" chip here (the chip is still read

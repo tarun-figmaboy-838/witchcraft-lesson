@@ -12,7 +12,7 @@
  * React state.
  */
 import { useEffect, useRef } from 'react';
-import type { KeyboardEvent, PointerEvent } from 'react';
+import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react';
 import { LESSON_LABELS } from '../../content/lesson';
 import { SORT_TUBE_COLORS } from '../../content/lessonSteps';
 import type { SortCard } from '../types';
@@ -238,7 +238,7 @@ export function SwipeSort({ cards, enabled, reduced, onSort }: { readonly cards:
   };
 
   return (
-    <div className="lswipe" ref={rootRef} data-testid="lesson-sort">
+    <div className="lswipe" ref={rootRef} data-testid="lesson-sort" style={{ '--slots': Math.max(1, Math.ceil(cards.length / 2)) } as CSSProperties}>
       <Holder tray="unlike" cards={cards} />
       <div className="lswipe__deck">
         {behind
