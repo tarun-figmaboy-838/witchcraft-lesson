@@ -1256,13 +1256,15 @@
   align-items: center;
   gap: max(10px, 1.8cqh);
 }
+/* Lesson pills are sized through --btn-h, never min-height or padding: the painted caps are sized
+   from --btn-h and the side padding is the cap width, so a taller box or a wider padding would open
+   a gap between a cap and the middle band (a dark seam) and cut the caps short. */
 .lcontrols .btn {
-  min-height: max(48px, 7cqh);
+  --btn-h: max(48px, 7cqh);
   font-size: max(16px, 2.6cqh);
-  padding: 0 max(18px, 3.2cqh);
 }
 .lcontrols .btn--large {
-  min-height: max(52px, 8cqh);
+  --btn-h: max(52px, 8cqh);
   font-size: max(18px, 3cqh);
 }
 .lcontrols__action,
@@ -1281,9 +1283,8 @@
   pointer-events: none;
 }
 .lopen__btn.btn {
-  min-height: max(56px, 9cqh);
+  --btn-h: max(56px, 9cqh);
   font-size: max(19px, 3.3cqh);
-  padding: 0 max(24px, 4.4cqh);
   animation: lpop-in 400ms var(--ease-spring) both;
 }
 .lcorner {
@@ -1296,9 +1297,8 @@
   z-index: 25;
 }
 .lcorner__next {
-  min-height: max(48px, 7cqh);
+  --btn-h: max(48px, 7cqh);
   font-size: max(16px, 2.6cqh);
-  padding: 0 max(18px, 3.4cqh);
   animation: lpop-in 400ms var(--ease-spring) both;
 }
 .lfeedback {
@@ -1397,7 +1397,7 @@
 }
 .lchoice.btn {
   min-width: max(170px, 30cqh);
-  min-height: max(52px, 8.4cqh);
+  --btn-h: max(52px, 8.4cqh);
   font-size: max(18px, 3.2cqh);
 }
 .lrune {
@@ -1993,9 +1993,8 @@
   right: calc(2.5% + var(--side-w) / 2);
   top: calc((var(--top) + 74.5%) / 2);
   translate: 50% -50%;
-  min-height: max(48px, 7.4cqh);
+  --btn-h: max(48px, 7.4cqh);
   font-size: max(16px, 2.8cqh);
-  padding: 0 max(22px, 4cqh);
   z-index: 3;
   animation: lpop-in 400ms var(--ease-spring) both;
 }

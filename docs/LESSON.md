@@ -95,6 +95,11 @@ never overlap (`src/styles/lesson.css`):
 - **Controls (right):** one column for everything the learner presses: the keypad, the choice
   buttons or number runes (the painted round toy buttons: teal for numbers, plum for factors), Check for the level picker, the action button (Fill, Mix, Remove…), with
   the feedback chip above them. Next sits in the corner below the column.
+- **Pill buttons** (Next, Check, Fill / Mix / Remove, the word choices, Collect, Open Potion Café)
+  are the game's painted pills: two painted end caps and a stretched middle. Size them only with
+  `--btn-h` (it sets the height, the cap width and the side padding together), never `min-height`,
+  `height` or side `padding`, or a dark seam opens between each cap and the middle on large
+  screens. `lesson.spec.ts` checks it at the device's size and at 1920×1080.
 
 **Willa** appears only where the story needs her: S3 (the failed brew) and S53. **Customers** appear only in S53. Bolt's and Tutu's orders
 (S24A, S32–S33) are shown as order tags. On short (phone) screens the board starts under the top

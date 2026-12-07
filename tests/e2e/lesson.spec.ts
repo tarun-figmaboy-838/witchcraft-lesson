@@ -255,6 +255,36 @@ test('swipe deck: cards are only swiped (no buttons, a tap does nothing), → / 
   await expect(page.getByTestId('lesson-holder-unlike').getByTestId('lesson-sorted-pair-4-7-4-9')).toBeVisible();
 });
 
+test('painted pill buttons stay whole: each end cap meets the middle band at any screen size', async ({ page }) => {
+  // The caps are sized from --btn-h and the side padding is the cap width; a button made taller with
+  // min-height, or given a wider padding, opens a dark seam between cap and middle and cuts the cap.
+  const pillFaults = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>('.lesson .btn')]
+        .filter((b) => b.getClientRects().length > 0)
+        .flatMap((b) => {
+          const cap = parseFloat(getComputedStyle(b, '::before').width);
+          const pad = parseFloat(getComputedStyle(b).paddingLeft);
+          const capArt = (b.offsetHeight * 80) / 159; // the painted cap's width at this height
+          const faults: string[] = [];
+          if (pad > cap + 0.01) faults.push(`seam ${(pad - cap).toFixed(1)}px`);
+          if (capArt > cap + 0.5) faults.push(`cap cut ${(capArt - cap).toFixed(1)}px`);
+          return faults.length ? [`${b.dataset.testid ?? b.className}: ${faults.join(', ')}`] : [];
+        }),
+    );
+  await enterLesson(page);
+  const own = page.viewportSize()!;
+  // S22 Yes / No, S23 Mix, S18 Check (picker), S25 Next, S52 Collect, S53 Open Potion Café.
+  for (const size of [own, { width: 1920, height: 1080 }]) {
+    await page.setViewportSize(size);
+    for (const [id, testId] of [['S22', 'lesson-choice-yes'], ['S23', 'lesson-action'], ['S18', 'lesson-pick-check'], ['S25', 'lesson-next'], ['S52', 'lesson-collect'], ['S53', 'lesson-open']] as const) {
+      await jump(page, id);
+      await expect(page.getByTestId(testId)).toBeVisible({ timeout: 20_000 });
+      expect(await pillFaults(), `${id} at ${size.width}×${size.height}`).toEqual([]);
+    }
+  }
+});
+
 test('the lesson cannot be skipped from its top bar; mute and replay are real buttons', async ({ page }) => {
   await enterLesson(page, '/?dev=1');
   await expect(page.getByTestId('skip-lesson')).toHaveCount(0);

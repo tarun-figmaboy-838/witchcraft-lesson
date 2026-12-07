@@ -18,7 +18,7 @@ index f39741d..28a283b 100644
    { kind: 'layer', src: 'moon.png', keys: ['black'], out: 'sky/moon', maxWidth: 512 },
    { kind: 'objects', src: 'clouds.png', keys: ['green'], dir: 'sky', names: ['cloud-a', 'cloud-b', 'cloud-c', 'cloud-d'], despill: true },
 diff --git a/docs/IMPLEMENTATION_HANDOFF.md b/docs/IMPLEMENTATION_HANDOFF.md
-index 193b1ad..4760a77 100644
+index 193b1ad..0499014 100644
 --- a/docs/IMPLEMENTATION_HANDOFF.md
 +++ b/docs/IMPLEMENTATION_HANDOFF.md
 @@ -16,9 +16,21 @@ and invariants: [CLAUDE.md](../CLAUDE.md). Rules: [GAME_RULES.md](GAME_RULES.md)
@@ -62,7 +62,7 @@ index 193b1ad..4760a77 100644
  | Phase timings | `src/content/timings.ts` (pour 3.6 s, order 2.6 s, serve 2.2 s, success 2.8 s) |
  | Ending (lines, shots, beats, crowd spots, tag words) | `src/content/ending.ts` (voice slots follow the clip lengths) |
  | Screen jump for testing (`?dev=1`) | `src/app/DevJump.tsx` → the `DEV_JUMP` action in `src/game/reducer.ts` |
-@@ -279,6 +292,102 @@ redeploy never shows stale art; versioned files are cached for a year (`vercel.j
+@@ -279,6 +292,116 @@ redeploy never shows stale art; versioned files are cached for a year (`vercel.j
    validate` (typecheck, lint, 133 unit tests, build) passing; `npx playwright test
    --project=chromium` 8/8 passing (run under `caffeinate` — earlier failures were the Mac
    sleeping mid-run).
@@ -162,10 +162,24 @@ index 193b1ad..4760a77 100644
 +  Executed: `npm run validate` (typecheck, lint, 217 unit tests, build) passing; `npx playwright
 +  test tests/e2e/lesson.spec.ts` on all four projects — 19 passed, 9 skipped (by orientation), the
 +  iPad swipe-deck test included.
++- **7 Dec 2026, design review — split pill buttons:** every lesson state re-captured at 1280×720
++  and 667×375 with the narration shown. One defect found: the lesson's pill buttons (Next, Check,
++  Fill / Mix / Remove, Same / Different / Yes / No, Collect, Open Potion Café) were sized with
++  `min-height` and side `padding`, while the painted end caps are sized from `--btn-h`; so on a
++  taller box the caps were cut short and a gap opened between each cap and the middle band — a
++  dark seam (0.7 px on Collect at 1280×720, 6–15 px on every pill at 1920×1080). Now each is sized
++  with `--btn-h` only. Not defects: S12's see-through card is the intended swipe hint (it goes to
++  both holders); S25's empty box was caught between its two narration parts. Executed: a muted
++  check of every pill in all 53 states (`.scratch/pills.mjs`) at 1920×1080, 1280×720, 1024×768,
++  844×390 and 667×375 — 0 faults after the fix; touch targets at 667×375 and 1280×720 and the
++  overlap audit at 667×375 and 1920×1080 — 0 problems; `npm run validate` (typecheck, lint, 217
++  unit tests, build) passing; the new `lesson.spec.ts` test (pills whole at the device size and at
++  1920×1080) — 3 passed, 1 skipped (upright phone), and it fails on the old CSS. The rest of the
++  lesson e2e and the café journey tests were not re-run: this change only touches button sizing.
  - Before that: `npm run validate` (typecheck, lint, 96 unit tests, build): passing.
  - Browser tests (Playwright, `tests/e2e/journey.spec.ts`, run with reduced motion): 32/32 on four
    projects (Chromium, Firefox, WebKit iPad, Chromium phone) at `f59f5fc`; 8/8 on Chromium after the
-@@ -290,6 +399,17 @@ redeploy never shows stale art; versioned files are cached for a year (`vercel.j
+@@ -290,6 +413,17 @@ redeploy never shows stale art; versioned files are cached for a year (`vercel.j
  
  ## Known limits
  
