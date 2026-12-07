@@ -82,7 +82,7 @@
 
 /* ---------------------------------------------------------------- HUD */
 .lhud {
-  --hud-btn: max(44px, 6.4cqh);
+  --hud-btn: max(48px, 6.4cqh);
   --hud-gap: max(6px, 1.1cqh);
   position: absolute;
   left: 1.4%;
@@ -129,6 +129,11 @@
   display: flex;
   justify-content: center;
 }
+/* A sentence that would need a third line on a narrow screen uses the free space on the right
+   instead (LessonHud sets data-wide), so the box never reaches down over the maths. */
+.lhud__narr[data-wide] {
+  right: max(10px, 1.6cqh);
+}
 .lesson .lhud .bubble.bubble--narr {
   position: relative;
   inset: auto;
@@ -148,19 +153,19 @@
 .lesson .lhud .bubble.bubble--narr::after {
   display: none;
 }
-/* Key words (amounts, Add / Remove, the lesson's fraction words: LESSON_TERMS) on a soft marker of
-   their own colour, so the idea being taught stands out at a glance — not only a shade bolder. */
+/* Key words (amounts, Add / Remove, the lesson's fraction words: LESSON_TERMS) in a strong colour of
+   their own and extra bold, so the idea being taught stands out at a glance. Nothing is drawn behind
+   or under the word (no fill, no underline). Each colour keeps ≥ 4.5:1 on every box tone
+   (contrast.test.ts). */
 .lesson .lhud .bubble--narr .kw {
-  padding: 0 0.18em;
-  margin: 0 0.02em;
-  border-radius: 0.32em;
+  font-weight: 900;
 }
-.lesson .lhud .bubble--narr .kw--frac { background: #ebe0ff; color: #4a1d96; }
-.lesson .lhud .bubble--narr .kw--idea { background: #ffe2a0; color: #6b3300; }
-.lesson .lhud .bubble--narr .kw--add { background: #d3f3df; color: #0f5c32; }
-.lesson .lhud .bubble--narr .kw--remove { background: #ffd9e0; color: #8f1730; }
-.lesson .lhud .bubble--narr .kw--action { background: #d9e8ff; color: #164c82; }
-.lesson .lhud .bubble--narr .kw--potion { background: #f5daf7; color: #7a2280; }
+.lesson .lhud .bubble--narr .kw--frac { color: #6d28d9; }
+.lesson .lhud .bubble--narr .kw--idea { color: #a14400; }
+.lesson .lhud .bubble--narr .kw--add { color: #13703a; }
+.lesson .lhud .bubble--narr .kw--remove { color: #be123c; }
+.lesson .lhud .bubble--narr .kw--action { color: #1d4ed8; }
+.lesson .lhud .bubble--narr .kw--potion { color: #a21caf; }
 @keyframes lnarr-in {
   from {
     opacity: 0;
@@ -241,6 +246,16 @@
   bottom: auto;
   top: 44%;
   translate: 0 -50%;
+}
+/* Board-only with a side panel (S50's factor-rune help): the board moves to the top and the panel
+   stands centred below it, so it never covers the answer. */
+.lesson.is-board-only .lmath.has-side .lmath__board {
+  top: 0;
+  translate: none;
+}
+.lesson.is-board-only .lmath.has-side .lmath__side {
+  left: 0;
+  justify-content: center;
 }
 .lmath__sort {
   position: absolute;
@@ -674,12 +689,14 @@
   z-index: 6;
 }
 .lv__step {
-  width: max(44px, 6.2cqh);
-  height: max(44px, 6.2cqh);
+  /* The game's painted plum toy button; a real 48 px target at every size. */
+  width: max(48px, 6.2cqh);
+  height: max(48px, 6.2cqh);
+  padding: 0;
+  border: 0;
   border-radius: 50%;
-  border: 3px solid var(--ink, #1d1531);
-  background: linear-gradient(180deg, var(--plum-top), var(--plum-bottom));
-  box-shadow: 0 4px 0 var(--plum-lip);
+  background: var(--img-btn-round-plum) center / contain no-repeat;
+  filter: drop-shadow(0 3px 4px rgba(12, 8, 30, 0.5));
   color: #fffaf0;
   font: 900 max(16px, 2.4cqh) / 1 var(--font-ui);
 }
@@ -703,6 +720,12 @@
   gap: 0.5cqh;
   z-index: 7;
 }
+/* In a row where some jugs carry a word tag (S33: only "Removed"), the others keep the tag's room
+   so every plate lines up. */
+.lrow:has(.lw:not([data-hidden]) .lv__tag) .lv__foot:not(:has(.lv__tag))::before {
+  content: '';
+  height: calc(1.1 * max(13px, 2.3cqh) + 0.9cqh);
+}
 .lv__tag {
   padding: 0.45cqh 1.4cqh;
   border-radius: 999px;
@@ -719,10 +742,6 @@
   flex-direction: column;
   align-items: center;
   padding: 0.5cqh 1.3cqh;
-  border-radius: 1.2cqh;
-  background: linear-gradient(180deg, #fff8e8, #eedcb7);
-  border: 2px solid #8a6a2c;
-  box-shadow: 0 0.4cqh 0 #8a6a2c, 0 0.8cqh 1.4cqh rgba(16, 10, 36, 0.45);
   color: var(--c-ink);
   font: 400 max(16px, 3.3cqh) / 1 var(--font-game);
   transition: transform 300ms var(--ease-out);
@@ -762,9 +781,17 @@
 .fp__num.is-blank {
   min-width: 1.6ch;
 }
-.fp--good {
-  border-color: #23664a;
-  box-shadow: 0 0.4cqh 0 #23664a, 0 0 0 3px rgba(80, 200, 140, 0.55);
+/* A plate standing on its own (under a jug, S6's big fraction) is the lesson's painted card,
+   scaled whole; elsewhere the fraction sits on painted art already (the swipe card and tile, the
+   order scroll, an answer card). Highlights are glows that follow the painted shape. */
+.lv__foot .fp,
+.fp--big {
+  padding: 0.9cqh 1.6cqh;
+  background: var(--img-lesson-card) center / 100% 100% no-repeat;
+  filter: drop-shadow(0 0.5cqh 0.7cqh rgba(16, 10, 36, 0.5));
+}
+.lv__foot .fp--good {
+  filter: drop-shadow(0 0 0.45cqh rgba(80, 200, 140, 0.95)) drop-shadow(0 0.5cqh 0.7cqh rgba(16, 10, 36, 0.5));
 }
 .fp--good::after {
   content: '✓';
@@ -782,11 +809,11 @@
   font: 900 max(11px, 1.8cqh) / 1 var(--font-ui);
   border: 2px solid #fffdf7;
 }
-.fp.is-glow {
-  box-shadow: 0 0 0 3px #ffd66b, 0 0 2cqh rgba(255, 214, 107, 0.9);
+.lv__foot .fp.is-glow {
+  filter: drop-shadow(0 0 0.5cqh #ffd66b) drop-shadow(0 0 1.4cqh rgba(255, 214, 107, 0.85));
 }
 .fp--big {
-  padding: 1.2cqh 2.6cqh;
+  padding: 1.8cqh 3cqh;
   font-size: max(30px, 7.5cqh);
 }
 .fp--big .fp__bar {
@@ -984,6 +1011,21 @@
   .lesson:not(.is-board-only) .lmath__board {
     top: 0;
     bottom: auto;
+  }
+  /* S50's factor-rune help on a short screen: no room to stack, so the board and the panel stand
+     side by side across the middle. */
+  .lesson.is-board-only .lmath.has-side .lmath__board {
+    top: 50%;
+    right: calc(50% + max(7px, 1.3cqh));
+    justify-content: flex-end;
+    translate: 0 -50%;
+  }
+  .lesson.is-board-only .lmath.has-side .lmath__side {
+    left: calc(50% + max(7px, 1.3cqh));
+    top: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: flex-start;
   }
   .lesson.has-title:not(.is-board-only) .lmath__board {
     justify-content: flex-end;
@@ -1297,7 +1339,7 @@
 /* Keypad: a phone-style pad (1–9, ⌫ 0 ✓) on a painted wooden tray in the control column —
    glossy gem keys, the rose delete and the gold Check (the game's toy buttons). */
 .keypad {
-  --key: max(46px, 8.2cqh);
+  --key: max(48px, 8.2cqh);
   display: grid;
   grid-template-columns: repeat(3, var(--key));
   grid-auto-rows: var(--key);
@@ -1369,18 +1411,29 @@
   font-size: max(18px, 3.2cqh);
 }
 .lrune {
+  /* The keypad's painted teal gem (the game's toy buttons), a size up. */
   width: max(56px, 10cqh);
   height: max(56px, 10cqh);
+  padding: 0;
+  border: 0;
   border-radius: 50%;
-  border: 3px solid #1d1531;
-  background: radial-gradient(circle at 35% 30%, #4a9d95, #275c59 70%);
-  box-shadow: 0 0.6cqh 0 #1a403e, 0 0 0 3px rgba(240, 215, 156, 0.8);
-  color: #fffdf7;
+  background: var(--img-btn-round-teal) center / contain no-repeat;
+  color: #14122a;
   font: 400 max(26px, 5.2cqh) / 1 var(--font-game);
-  text-shadow: 0 2px 0 #1f4f4c;
+  text-shadow: 0 1px 0 rgba(220, 255, 248, 0.55);
+  cursor: pointer;
+  transition: transform 110ms var(--ease-out);
+}
+.lrune:hover:not(:disabled) {
+  transform: translateY(-1px) scale(1.05);
+}
+.lrune:active:not(:disabled) {
+  transform: scale(0.9);
 }
 .lrune:disabled {
   opacity: 0.55;
+  filter: grayscale(0.6);
+  cursor: default;
 }
 .lrune:focus-visible,
 .lchoice:focus-visible {
@@ -1395,6 +1448,7 @@
   align-items: flex-end;
 }
 .lcard {
+  /* The lesson's painted card (as on the swipe deck), scaled whole. */
   position: relative;
   width: max(64px, 13.5cqh);
   min-height: max(64px, 11cqh);
@@ -1403,11 +1457,11 @@
   align-items: center;
   justify-content: flex-start;
   gap: 1.2cqh;
-  padding: 1.6cqh 0.8cqh;
-  border: 3px solid #d9a441;
-  border-radius: 1.6cqh;
-  background: linear-gradient(180deg, #fff8e8, #f1dfb9);
-  box-shadow: 0 0.6cqh 0 #8a6a2c, 0 1cqh 2cqh rgba(16, 10, 36, 0.45);
+  padding: 2cqh 0.8cqh;
+  border: 0;
+  border-radius: 1cqh;
+  background: var(--img-lesson-card) center / 100% 100% no-repeat;
+  filter: drop-shadow(0 0.7cqh 0.9cqh rgba(16, 10, 36, 0.5));
   color: var(--c-ink);
   transition: transform 150ms var(--ease-out);
 }
@@ -1422,10 +1476,10 @@
   box-shadow: none;
 }
 .lcard--right {
-  border-color: #23664a;
+  filter: drop-shadow(0 0 0.6cqh rgba(80, 200, 140, 0.95)) drop-shadow(0 0.7cqh 0.9cqh rgba(16, 10, 36, 0.5));
 }
 .lcard--wrong {
-  border-color: #9a3a52;
+  filter: drop-shadow(0 0 0.6cqh rgba(236, 96, 128, 0.95)) drop-shadow(0 0.7cqh 0.9cqh rgba(16, 10, 36, 0.5));
   animation: lshake 420ms ease both;
 }
 .lcard--right::after,
@@ -1814,15 +1868,16 @@
   gap: 1.2cqh;
 }
 .lfactors__rune {
+  /* Painted plum toy buttons; a common factor turns into the painted teal gem. */
   width: max(30px, 6cqh);
   height: max(30px, 6cqh);
   display: inline-grid;
   place-items: center;
   border-radius: 50%;
-  border: 2px solid #d9b66f;
-  background: radial-gradient(circle at 35% 30%, #8a6cc7, #4b3470 75%);
-  color: #fffdf7;
+  background: var(--img-btn-round-plum) center / contain no-repeat;
+  color: #fffaf0;
   font: 400 max(15px, 3cqh) / 1 var(--font-game);
+  text-shadow: 0 1px 0 rgba(40, 10, 52, 0.6);
   opacity: 0;
   transform: scale(0.4);
 }
@@ -1840,8 +1895,9 @@
   }
 }
 .lfactors__rune.is-hl {
-  background: radial-gradient(circle at 35% 30%, #fff3c4, #d9a441 75%);
-  color: #3a1f03;
+  background-image: var(--img-btn-round-teal);
+  color: #14122a;
+  text-shadow: 0 1px 0 rgba(220, 255, 248, 0.55);
 }
 .lfactors__rune.is-gold {
   scale: 1.18;

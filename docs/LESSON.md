@@ -17,7 +17,7 @@ choreography only — all art is the game's own or painted for the lesson with F
 | Beat runner (pausable clock, VO gating, hint escalation, pour timing) | `src/lesson/runner.ts`, `src/lesson/scene.ts` |
 | Voice cue → word index | `src/lesson/cues.ts` |
 | The scene (layout, input, HUD, S52 recall, S53 café) | `src/scenes/LessonScene.tsx`, `src/styles/lesson.css` |
-| Measuring jug, plates and answer slots, board, keypad, choices, swipe deck, the live pour (`JugPour`), the balanced layout (`useBalancedLayout`), recall deck, top bar | `src/lesson/ui/*.tsx` |
+| Measuring jug, plates and answer slots, board, keypad, choices, swipe deck, the live pour (`JugPour`), the balanced layout (`useBalancedLayout`), the glide between states (`useGlideOnStep`), recall deck, top bar | `src/lesson/ui/*` |
 | Reducer: `lesson` phase, `LESSON_STEP`, `LESSON_FINISHED`; save fields | `src/game/reducer.ts`, `src/game/state.ts`, `src/game/save.ts` |
 
 To change words or numbers, edit `src/content/` only; then `npm run assets:voice` rebuilds any
@@ -34,7 +34,8 @@ changed clip (`tests/unit/voice.test.ts` fails if a clip and its words disagree)
   guidance and does not count as a miss. A miss gets the targeted line in the narration box and a
   "Try again" chip above the controls (text and icon, not colour alone); the answer stays in its
   slots and the next digit typed replaces it. From the second miss Willa adds help on the jugs
-  (numbered parts, glowing marks, an outline round the part to count). A different mistake keeps
+  (numbered parts, glowing marks, an outline round the part to count; in S48 and S50 the factor
+  lists with the highest common factor picked out). A different mistake keeps
   getting its own targeted hint; the worked hint comes only when the same mistake (or a general
   one) repeats. A correct answer gets "Correct!" and
   **Next**.
@@ -58,7 +59,9 @@ never overlap (`src/styles/lesson.css`):
 
 - **Top bar:** pause, sound and Hear it again on the left, and the **narration box** beside
   them: Willa's words, one sentence at a time, word by word with her voice. It has room for two
-  lines (the longest sentence is 91 characters).
+  lines (the longest sentence is 91 characters) and is centred on the screen; on a narrow phone a
+  sentence that would need a third line uses the free space on the right instead, so the box never
+  reaches down over the maths (`LessonHud`, measured for every sentence by `.scratch/narr-fit.mjs`).
 - **Maths:** the title plaque or the customer's order tag, the equation board and the
   measuring jugs standing on the counter, with their labels on the counter front. A jug is the
   game's own painted glass measuring jug (`ui/jug-glass`), drawn in front of its potion so the
@@ -77,10 +80,15 @@ never overlap (`src/styles/lesson.css`):
   keeps its exact amount; the stream falls under gravity onto the other jug's surface as it rises,
   with a splash; then the jug tips back and floats home. If the tipped jug would reach the
   narration box, the pour point drops a little and the lift flattens. Its clock stops with pause.
+- **Between states:** what the next state doesn't keep fades out and the new parts fade in; a jug
+  that stays (or only becomes smaller, S19 → S20) glides and scales into its new place
+  (`useGlideOnStep`, transform only, off with reduced motion) instead of jumping or blinking out.
+  Where only some jugs in a row carry a word tag (S33), the others keep its room so the plates line
+  up.
 - **Answer blanks:** typed answers go into blanks inside the fraction itself: a cream well with a
   dashed outline and a faint "?"; the one taking the next digit glows with a blinking cursor.
 - **Controls (right):** one column for everything the learner presses: the keypad, the choice
-  buttons or number runes, Check for the level picker, the action button (Fill, Mix, Remove…), with
+  buttons or number runes (the painted round toy buttons: teal for numbers, plum for factors), Check for the level picker, the action button (Fill, Mix, Remove…), with
   the feedback chip above them. Next sits in the corner below the column.
 
 **Willa** appears only where the story needs her: S3 (the failed brew) and S53. **Customers** appear only in S53. Bolt's and Tutu's orders
@@ -130,9 +138,10 @@ customers come in, then **Open Potion Café** hands off to the tutorial (once).
 ## Platform
 
 - Captions in the narration box (centred over the stage) with word-by-word reveal; the lesson's
-  key words carry a coloured marker by kind — fractions, ideas and terms (numerator, denominator,
-  equivalent, simplify, like / unlike fractions, lowest terms, common factor…), add, take away,
-  actions, potions — every marker pair checked for ≥ 4.5:1 contrast in
+  key words are set in a strong colour by kind, extra bold, with nothing behind or under them —
+  fractions, ideas and terms (numerator, denominator, equivalent, simplify, like / unlike
+  fractions, lowest terms, common factor…), add, take away, actions, potions — every colour checked
+  for ≥ 4.5:1 contrast on each box tone in
   `tests/unit/contrast.test.ts`. Top bar: pause, mute (aria-pressed), replay line.
 - Reduced motion: timed beats run at ~⅓ length, CSS animations (shakes, flights, pops, the swipe
   flight and its ghost hint) finish at once and there is no flying pour: the levels just change, so
@@ -154,7 +163,9 @@ customers come in, then **Open Potion Café** hands off to the tutorial (once).
   insets are in `.lswipe__well` / `.lswipe__plate`), its portrait card `ui/lesson-card` (65:3) and
   the landscape tile a filed pair becomes `ui/lesson-tile` (66:2).
 - **Reused:** the café world, Willa's and customers' pose sheets and rig, the painted board,
-  plaque, tag, card faces, toy buttons (teal keys, rose delete, gold Check), potion texture,
+  plaque, tag, card faces, toy buttons (teal keys, rose delete, gold Check; the round teal and
+  plum buttons for the runes and the jug's ± stepper), the lesson card behind the fraction plates
+  and answer cards, potion texture,
   portion bottles, props (`scoop-popped`, `sneeze-puff`), sparkle / magic-burst effects and all
   existing sound effects, and the game's glass measuring jug `ui/jug-glass` with its glitter —
   the lesson's vessel (calibrated in `Vessel.tsx` and `.lv__liquid-box`).

@@ -4,6 +4,7 @@
  * There is no skip: the lesson is the game's teaching (only the rotate notice offers a way on when a
  * phone is held upright). Every control is a real button (≥ 44 px, visible focus).
  */
+import { useLayoutEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { Icon } from '../../components/Icon';
 import { LESSON_LABELS } from '../../content/lesson';
@@ -18,6 +19,32 @@ interface Props {
 }
 
 export function LessonHud({ canReplay, soundOn, onReplay, onSound, onPause, narration }: Props) {
+  const narrRef = useRef<HTMLDivElement>(null);
+  // The box is centred on the screen while a sentence fits in two lines. On a narrow (phone) screen
+  // a longer one would grow a third line down over the maths, so it takes the free space on the
+  // right instead (data-wide). Measured centred each time the words or the screen change.
+  useLayoutEffect(() => {
+    const narr = narrRef.current;
+    if (!narr) return undefined;
+    const fit = () => {
+      delete narr.dataset.wide;
+      const box = narr.querySelector<HTMLElement>('.bubble');
+      if (!box) return;
+      const cs = getComputedStyle(box);
+      const lineHeight = parseFloat(cs.lineHeight);
+      const content = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      if (lineHeight > 0 && content > lineHeight * 2.5) narr.dataset.wide = 'true';
+    };
+    fit();
+    const changes = new MutationObserver(fit);
+    changes.observe(narr, { childList: true, subtree: true, characterData: true });
+    window.addEventListener('resize', fit);
+    void document.fonts?.ready.then(fit);
+    return () => {
+      changes.disconnect();
+      window.removeEventListener('resize', fit);
+    };
+  }, []);
   return (
     <div className="lhud">
       <div className="lhud__left">
@@ -31,7 +58,7 @@ export function LessonHud({ canReplay, soundOn, onReplay, onSound, onPause, narr
           <Icon name="replay" />
         </button>
       </div>
-      <div className="lhud__narr" aria-live="polite">
+      <div className="lhud__narr" aria-live="polite" ref={narrRef}>
         {narration}
       </div>
     </div>

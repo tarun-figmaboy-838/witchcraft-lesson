@@ -18,7 +18,7 @@ index f39741d..28a283b 100644
    { kind: 'layer', src: 'moon.png', keys: ['black'], out: 'sky/moon', maxWidth: 512 },
    { kind: 'objects', src: 'clouds.png', keys: ['green'], dir: 'sky', names: ['cloud-a', 'cloud-b', 'cloud-c', 'cloud-d'], despill: true },
 diff --git a/docs/IMPLEMENTATION_HANDOFF.md b/docs/IMPLEMENTATION_HANDOFF.md
-index 193b1ad..2f4b9af 100644
+index 193b1ad..33e0a11 100644
 --- a/docs/IMPLEMENTATION_HANDOFF.md
 +++ b/docs/IMPLEMENTATION_HANDOFF.md
 @@ -16,9 +16,21 @@ and invariants: [CLAUDE.md](../CLAUDE.md). Rules: [GAME_RULES.md](GAME_RULES.md)
@@ -62,7 +62,7 @@ index 193b1ad..2f4b9af 100644
  | Phase timings | `src/content/timings.ts` (pour 3.6 s, order 2.6 s, serve 2.2 s, success 2.8 s) |
  | Ending (lines, shots, beats, crowd spots, tag words) | `src/content/ending.ts` (voice slots follow the clip lengths) |
  | Screen jump for testing (`?dev=1`) | `src/app/DevJump.tsx` → the `DEV_JUMP` action in `src/game/reducer.ts` |
-@@ -279,6 +292,42 @@ redeploy never shows stale art; versioned files are cached for a year (`vercel.j
+@@ -279,6 +292,88 @@ redeploy never shows stale art; versioned files are cached for a year (`vercel.j
    validate` (typecheck, lint, 133 unit tests, build) passing; `npx playwright test
    --project=chromium` 8/8 passing (run under `caffeinate` — earlier failures were the Mac
    sleeping mid-run).
@@ -84,7 +84,8 @@ index 193b1ad..2f4b9af 100644
 +  panel or answer cards (S24, S42, S44, S45, S47, S48 — the panel started at 52 % while the row
 +  ended at 54 %), the stepper under Check (S18, S30), the board under the order scroll on phones
 +  (S24A, S32) and the factor panel over the choices (S48); after the fixes: 0 problems at all four
-+  sizes. Every lesson button is ≥ 48 × 48 px in every state at 1280×720 and 667×375. All 53 states
++  sizes. (A claim here that every lesson button was ≥ 48 px came from a touch-target audit that, it
++  turned out, checked no states; see the next entry for the real audit.) All 53 states
 +  captured at 1280×720 and 844×390 and reviewed; S51A's empty board frame no longer shows (a board
 +  with nothing written keeps its place but isn't drawn). Teaching fixes (from a review, each
 +  checked before changing): S51's 4/10 got the "equivalent" hint on a simplify question (now
@@ -102,10 +103,55 @@ index 193b1ad..2f4b9af 100644
 +  projects, under `caffeinate`) 44 passed, 16 skipped; after the skip fix, `tests/e2e/lesson.spec.ts`
 +  on all four projects: 6/6 on Chromium, Firefox and WebKit iPad, and the rotate notice on the
 +  Chromium phone (19 passed, 9 skipped by orientation).
++- **7 Dec 2026, finishing pass — painted controls, 48 px targets, S50 help:** the number runes
++  (S48) and factor runes now use the painted round buttons (teal for numbers and the common factor,
++  plum for factors; 3 contrast pairs replace the CSS rune pair); the jug's ± stepper uses the
++  painted plum round button; the fraction plates under the jugs and the big answer plates, and the
++  answer cards, sit on the painted lesson card instead of CSS boxes. S50 (simplify 9/12) gets the
++  same factor help as S48 after a miss (factors of 9 and 12, highest common factor 3), laid out
++  above the board on tall screens and beside it on short ones. Touch targets: the audit
++  (`.scratch/targets.mjs`) was fixed — it read an empty state list and so reported success while
++  checking nothing; it now waits for the state list, fails on an empty one, and measures a
++  control's real tap area (its box plus an absolutely placed `::before` that reaches past it, as
++  the answer slots have). Its first real run found the top-bar buttons at 46 px, the ± stepper at
++  44.6 px and the keypad keys at 46 px on 667×375; all three now have a 48 px minimum. Executed:
++  touch-target audit over all 53 states at 1280×720, 1024×768, 844×390 and 667×375 — 0 controls
++  under 48 × 48 px; overlap audit at the same four sizes — 0 problems; `npm run validate`
++  (typecheck, lint, 203 unit tests, build) passing. Full `npx playwright test` (all four projects,
++  under `caffeinate`): 50 passed, 9 skipped, 1 failed — the iPad swipe-deck test, run while two
++  screenshot browsers were loading the machine; alone it passed 4/4 (`--repeat-each=4`), and the
++  swipe judges distance, not timing.
++- **7 Dec 2026, design review of every state (after the finishing pass):** all 53 states captured at
++  1280×720 and 667×375 and looked at, plus frame strips of the S19 and S51A pours, step changes
++  (S13, S16, S19, S28), the swipe flight and the recall cards. Found and fixed: (1) S33's plates
++  stood at two heights (only the second jug has the "Removed" tag) — a row where some jugs carry a
++  tag now keeps the tag's room under the others; (2) on phones a long sentence wrapped to a third
++  line and reached 5 px into the maths, hiding S41's ×2 / ×3 badges — `.scratch/narr-fit.mjs` puts
++  all 227 sentences in the box: 4 overflowed at 667×375 and 2 at 844×390; such a sentence now
++  takes the free space on the right (`LessonHud`, data-wide), so 0 overflow at all four sizes and
++  every other sentence stays centred; (3) at a state change a jug that stayed jumped to its new
++  place, and one that only became smaller (S19 → S20) blinked out and back with an empty stage for
++  about half a second — such jugs now glide and scale there (`useGlideOnStep`, FLIP on transform,
++  off with reduced motion); (4) by request, the key words in the narration box lost their pale
++  marker fill (and then the underline tried instead): now a strong colour and extra bold only, 18
++  contrast pairs (6 colours × 3 box tones, all ≥ 4.5:1) replace the 6 marker pairs. Not a defect:
++  the narration box looked empty in the review captures because the fast test clock moves on while
++  the box waits for the voice; at real speed the words appear in time (sampled every 0.5 s).
++  Executed after the fixes: `npm run validate` (typecheck, lint, 203 unit tests, build) passing;
++  overlap and touch-target audits at 1280×720, 1024×768, 844×390 and 667×375 — 0 problems;
++  `npx playwright test tests/e2e/lesson.spec.ts` on all four projects — 18 passed, 9 skipped (by
++  orientation), 1 failed: the iPad swipe-deck test again, this time the right swipe of a card just
++  after a wrong one was ignored (the earlier failure was the first swipe, just after a tap). It
++  passes alone, and a silent WebKit script of the same sequence (`.scratch/swipe-repro.mjs`) passed
++  24/24 (6 alone, 18 with three running at once), so it is recorded as an intermittent failure of
++  that test under the full parallel run, not fixed; a guess is that WebKit releases the previous
++  drag's pointer capture late when a mouse drag follows another at once (see Known limits). The café
++  journey tests were not re-run after these lesson-only changes (they passed in all four browsers
++  in the full run above).
  - Before that: `npm run validate` (typecheck, lint, 96 unit tests, build): passing.
  - Browser tests (Playwright, `tests/e2e/journey.spec.ts`, run with reduced motion): 32/32 on four
    projects (Chromium, Firefox, WebKit iPad, Chromium phone) at `f59f5fc`; 8/8 on Chromium after the
-@@ -290,6 +339,15 @@ redeploy never shows stale art; versioned files are cached for a year (`vercel.j
+@@ -290,6 +385,17 @@ redeploy never shows stale art; versioned files are cached for a year (`vercel.j
  
  ## Known limits
  
@@ -113,9 +159,11 @@ index 193b1ad..2f4b9af 100644
 +  to in a browser. A phone held upright gets a rotate notice instead of a portrait layout. The
 +  level picker's bands are thinner than 44 px on small screens; the ± steppers (≥ 48 px) and arrow
 +  keys are the alternative. On phone-sized screens the answer slots are drawn 40 px tall (their tap
-+  areas are 48 px or more). The number runes (S48) are drawn in CSS, not painted yet. The
++  areas are 48 px or more, measured). The
 +  S12 swipe has no tap alternative (by request); its keyboard alternative is → / ← on the card.
-+  The lesson has no skip, so every new game (Play, Play again, a refresh) runs the whole lesson. With captions off the narration box still shows while the
++  The iPad (WebKit) swipe-deck browser test fails now and then when the whole lesson spec runs
++  in parallel (a mouse swipe right after another pointer action is ignored); it could not be
++  reproduced outside the suite — check the swipe on a real iPad. The lesson has no skip, so every new game (Play, Play again, a refresh) runs the whole lesson. With captions off the narration box still shows while the
 +  voice is muted or off.
 +
  - **Ending:** the eight customers and Willa are canvas-rigged billboards whose textures refresh
@@ -3379,10 +3427,10 @@ index acc93f0..7fd87f0 100644
    await expect(page.getByTestId('cafe')).toBeVisible();
  }
 diff --git a/tests/unit/contrast.test.ts b/tests/unit/contrast.test.ts
-index c82d078..fac224d 100644
+index c82d078..aa6491b 100644
 --- a/tests/unit/contrast.test.ts
 +++ b/tests/unit/contrast.test.ts
-@@ -51,6 +51,41 @@ const PAIRS: ReadonlyArray<readonly [string, string, string, number]> = [
+@@ -51,6 +51,55 @@ const PAIRS: ReadonlyArray<readonly [string, string, string, number]> = [
    ['rose button label (worst case)', '#1d1531', '#f74053', 4.5],
    ['parchment button label', '#1d1531', '#f0cfab', 4.5],
    ['plum button label', '#fffaf0', '#8b52a3', 4.5],
@@ -3396,7 +3444,9 @@ index c82d078..fac224d 100644
 +  ['lesson answer slot dashed outline (non-text)', '#7b4bc4', '#fff4dc', 3],
 +  ['lesson active slot outline and cursor (non-text)', '#6a2fc0', '#fffaf0', 3],
 +  ['lesson level stepper / Next (plum, lightest face)', '#fffaf0', '#8b52a3', 4.5],
-+  ['lesson number rune (large text, lightest face)', '#fffdf7', '#3f8f88', 3],
++  ['lesson number rune on painted teal gem (lightest face)', '#14122a', '#389392', 4.5],
++  ['lesson factor rune on painted plum (lightest face)', '#fffaf0', '#8c54a2', 4.5],
++  ['lesson common factor on painted teal gem (lightest face)', '#14122a', '#389392', 4.5],
 +  ['lesson feedback: correct', '#23664a', '#dcf1e2', 4.5],
 +  ['lesson feedback: try again', '#5a3f8a', '#ece5fa', 4.5],
 +  ['lesson target tag', '#221c33', '#fff3c4', 4.5],
@@ -3410,12 +3460,24 @@ index c82d078..fac224d 100644
 +  ['lesson swipe stamp UNLIKE on its parchment', '#7a1f2e', '#f1e3c6', 4.5],
 +  ['lesson swipe "&" on the painted card face (darkest)', '#5a3f8a', '#e3c39a', 4.5],
 +  ['lesson swipe holder name, Like, on its parchment ribbon (darkest)', '#0b4f5c', '#f7dfb0', 4.5],
-+  ['lesson narration key word: amount on its marker', '#4a1d96', '#ebe0ff', 4.5],
-+  ['lesson narration key word: idea on its marker', '#6b3300', '#ffe2a0', 4.5],
-+  ['lesson narration key word: Add on its marker', '#0f5c32', '#d3f3df', 4.5],
-+  ['lesson narration key word: Remove on its marker', '#8f1730', '#ffd9e0', 4.5],
-+  ['lesson narration key word: action on its marker', '#164c82', '#d9e8ff', 4.5],
-+  ['lesson narration key word: potion on its marker', '#7a2280', '#f5daf7', 4.5],
++  ['lesson narration key word: amount (colour only, no fill) on the plain box, darkest', '#6d28d9', '#f3e4c4', 4.5],
++  ['lesson narration key word: amount (colour only, no fill) on the happy box, darkest', '#6d28d9', '#d4f2de', 4.5],
++  ['lesson narration key word: amount (colour only, no fill) on the oops box, darkest', '#6d28d9', '#f8d6dd', 4.5],
++  ['lesson narration key word: idea (colour only, no fill) on the plain box, darkest', '#a14400', '#f3e4c4', 4.5],
++  ['lesson narration key word: idea (colour only, no fill) on the happy box, darkest', '#a14400', '#d4f2de', 4.5],
++  ['lesson narration key word: idea (colour only, no fill) on the oops box, darkest', '#a14400', '#f8d6dd', 4.5],
++  ['lesson narration key word: Add (colour only, no fill) on the plain box, darkest', '#13703a', '#f3e4c4', 4.5],
++  ['lesson narration key word: Add (colour only, no fill) on the happy box, darkest', '#13703a', '#d4f2de', 4.5],
++  ['lesson narration key word: Add (colour only, no fill) on the oops box, darkest', '#13703a', '#f8d6dd', 4.5],
++  ['lesson narration key word: Remove (colour only, no fill) on the plain box, darkest', '#be123c', '#f3e4c4', 4.5],
++  ['lesson narration key word: Remove (colour only, no fill) on the happy box, darkest', '#be123c', '#d4f2de', 4.5],
++  ['lesson narration key word: Remove (colour only, no fill) on the oops box, darkest', '#be123c', '#f8d6dd', 4.5],
++  ['lesson narration key word: action (colour only, no fill) on the plain box, darkest', '#1d4ed8', '#f3e4c4', 4.5],
++  ['lesson narration key word: action (colour only, no fill) on the happy box, darkest', '#1d4ed8', '#d4f2de', 4.5],
++  ['lesson narration key word: action (colour only, no fill) on the oops box, darkest', '#1d4ed8', '#f8d6dd', 4.5],
++  ['lesson narration key word: potion (colour only, no fill) on the plain box, darkest', '#a21caf', '#f3e4c4', 4.5],
++  ['lesson narration key word: potion (colour only, no fill) on the happy box, darkest', '#a21caf', '#d4f2de', 4.5],
++  ['lesson narration key word: potion (colour only, no fill) on the oops box, darkest', '#a21caf', '#f8d6dd', 4.5],
 +  ['lesson swipe holder name, Unlike, on its parchment ribbon (darkest)', '#8a1538', '#f7dfb0', 4.5],
 +  ['lesson swipe hint on its dark chip', '#f6ebd8', '#2e2445', 4.5],
 +  ['lesson collection: card number on a collected card', '#6a2fc0', '#f9e6c1', 4.5],

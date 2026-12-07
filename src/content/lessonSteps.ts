@@ -924,8 +924,11 @@ export const LESSON_STEPS: readonly LessonStep[] = [
           { when: 'else', line: 'ls-s50no' },
         ],
         explicit: 'ls-s50x',
+        // From the second miss the factor runes come back, as in S44–S48: the common factors light
+        // up and three, the highest, is ringed while Willa names it.
+        assist: { factors: factorPanel([['Factors of 9', [1, 3, 9], 3], ['Factors of 12', [1, 2, 3, 4, 6, 12], 6]], [1, 3], 3, 'Highest common factor = 3') },
         ok: 'ls-s50ok',
-        okPatch: { board: eq([f('9', '12'), o('='), f('9 ÷ 3', '12 ÷ 3'), o('='), f('3', '4', 'result')], 5, { hl: ['2n', '2d'] }) },
+        okPatch: { board: eq([f('9', '12'), o('='), f('9 ÷ 3', '12 ÷ 3'), o('='), f('3', '4', 'result')], 5, { hl: ['2n', '2d'] }), factors: null },
       }),
     ],
   },

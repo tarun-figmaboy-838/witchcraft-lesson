@@ -40,6 +40,7 @@ import { RECALL_FLY_MS, RecallDeck } from '../lesson/ui/RecallDeck';
 import type { RecallView } from '../lesson/ui/RecallDeck';
 import { Vessel, lineY } from '../lesson/ui/Vessel';
 import { useBalancedLayout } from '../lesson/ui/useBalancedLayout';
+import { useGlideOnStep } from '../lesson/ui/useGlideOnStep';
 import { BigFracWidget, BottleWidget, LinkLine, OpWidget, OrderTag, ScoopWidget, TitlePlaque } from '../lesson/ui/Widgets';
 import { CafeWorld } from './world/CafeWorld';
 import '../styles/lesson.css';
@@ -79,7 +80,8 @@ function widgetSig(w: Widget | undefined): string {
   if (!w) return '';
   switch (w.kind) {
     case 'vessel':
-      return `v${w.den}:${w.size ?? 'md'}:${unitsOf(w)}:${w.layers.map((l) => l.c).join(',')}`;
+      // Not its size: the same potion in a smaller jug stays and glides (useGlideOnStep).
+      return `v${w.den}:${unitsOf(w)}:${w.layers.map((l) => l.c).join(',')}`;
     case 'bottle':
       return `b${w.color}`;
     case 'op':
@@ -170,6 +172,10 @@ export default function LessonScene() {
   const worldRef = useRef<HTMLDivElement | null>(null);
   // The maths and the controls, centred on the stage as one group.
   useBalancedLayout(worldRef);
+  // Jugs that stay into the next state glide to their new place (captured at each state change).
+  const captureGlide = useGlideOnStep(worldRef, scene, !reducedMotion);
+  const captureGlideRef = useRef(captureGlide);
+  captureGlideRef.current = captureGlide;
 
   const setScene = useCallback((next: Scene) => {
     sceneRef.current = next;
@@ -386,6 +392,7 @@ export default function LessonScene() {
       if (widgetSig(before.items[id]) !== widgetSig(s.scene.items[id])) gens.current[id] = (gens.current[id] ?? 0) + 1;
     }
     if (before.customer && before.customer.id !== s.scene.customer?.id) setLeaver({ key: `leave-${before.customer.id}-${stepIndex}`, id: before.customer.id });
+    captureGlideRef.current();
     setScene(s.scene);
     setLeaving(NO_LEAVING);
     setAction(null);
@@ -632,7 +639,7 @@ export default function LessonScene() {
     switch (w.kind) {
       case 'vessel':
         return (
-          <div key={key} className={`${cls} lw--vessel`} data-hidden={w.hidden ? 'true' : undefined}>
+          <div key={key} className={`${cls} lw--vessel`} data-glide={key} data-hidden={w.hidden ? 'true' : undefined}>
             <Vessel
               id={id}
               v={w as VesselW}
@@ -644,25 +651,25 @@ export default function LessonScene() {
         );
       case 'bottle':
         return (
-          <div key={key} className={`${cls} lw--bottle`}>
+          <div key={key} className={`${cls} lw--bottle`} data-glide={key}>
             <BottleWidget id={id} w={w} />
           </div>
         );
       case 'op':
         return (
-          <div key={key} className={`${cls} lw--op`} data-hidden={w.hidden ? 'true' : undefined}>
+          <div key={key} className={`${cls} lw--op`} data-glide={key} data-hidden={w.hidden ? 'true' : undefined}>
             <OpWidget w={w} />
           </div>
         );
       case 'frac':
         return (
-          <div key={key} className={`${cls} lw--frac`}>
+          <div key={key} className={`${cls} lw--frac`} data-glide={key}>
             <BigFracWidget id={id} w={w} />
           </div>
         );
       case 'prop':
         return (
-          <div key={key} className={`${cls} lw--prop`}>
+          <div key={key} className={`${cls} lw--prop`} data-glide={key}>
             <ScoopWidget w={w} />
           </div>
         );
